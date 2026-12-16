@@ -17,7 +17,9 @@ python manage.py runserver
 python manage.py test            # una app: python manage.py test retos
 ```
 
-La configuración sensible se lee con `django-environ` desde `backend/.env` (ignorado por git). Copia `backend/.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`) y `ALLOWED_HOSTS` (lista separada por comas).
+La configuración sensible se lee con `django-environ` desde `backend/.env` (ignorado por git). Copia `backend/.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas) y las de la base de datos `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
+
+Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgresql`); no se usa SQLite.
 
 ## Stack previsto
 
