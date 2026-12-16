@@ -51,7 +51,7 @@ Son 47 requerimientos agrupados en 10 módulos.
 - **RF-18** El profesor ve una vista previa del reto tal como lo verá un grupo.
 - **RF-19** Cada reto muestra su estado: borrador, programado, abierto, cerrado, calificado, ranking publicado.
 
-### 4. Preguntas (formato Cloze)
+### 4. Preguntas
 
 - **RF-20** El profesor agrega preguntas y tipos de respuestas de forma visual
 - **RF-21** Tipos soportados: numérica con tolerancia, selección única y selección múltiple, (considerar agregar más tipos si se puede).
@@ -151,3 +151,159 @@ Beta y Gamma empatan en puntaje; Beta queda arriba porque envió 10 minutos ante
 - **RNF-03** El sitio se sirve por HTTPS y las contraseñas se guardan cifradas (hash).
 - **RNF-04** El sistema soporta 15 grupos resolviendo un reto al mismo tiempo, el máximo de un curso.
 - **RNF-05** Se hace copia de seguridad diaria de la base de datos durante el semestre de prueba.
+
+
+# Modelo de datos – Plataforma de retos con ranking
+
+Diagrama entidad-relación derivado de los 47 requerimientos funcionales. Imagen: `diagrama-er.png` / `diagrama-er.svg`.
+
+```mermaid
+erDiagram
+    USUARIO ||--o| GRUPO : "es la cuenta de"
+    GRUPO ||--|{ PARTICIPANTE : "tiene"
+    GRUPO ||--o{ INSCRIPCION_CURSO : "se inscribe"
+    CURSO ||--o{ INSCRIPCION_CURSO : "admite (max 15)"
+    CURSO ||--o{ RETO_CURSO : "recibe"
+    RETO ||--o{ RETO_CURSO : "se asigna a"
+    RETO |o--o{ RETO : "es copia de"
+    RETO ||--|{ PREGUNTA : "contiene"
+    PREGUNTA ||--o{ CAMPO_RESPUESTA : "tiene"
+    CAMPO_RESPUESTA ||--|{ OPCION_RESPUESTA : "acepta"
+    RETO_CURSO ||--o{ INTENTO : "recibe"
+    GRUPO ||--o{ INTENTO : "realiza"
+    INTENTO ||--o{ RESPUESTA : "incluye"
+    PREGUNTA ||--o{ RESPUESTA : "es respondida en"
+    RESPUESTA ||--o{ RESPUESTA_ELEMENTO : "detalla"
+    CAMPO_RESPUESTA ||--o{ RESPUESTA_ELEMENTO : "es respondido en"
+
+    USUARIO {
+        int id PK
+        string email UK
+        string password_hash
+        enum rol "PROFESOR | GRUPO"
+        bool activo
+        datetime fecha_creacion
+    }
+    GRUPO {
+        int id PK
+        int usuario_id FK,UK
+        string nombre UK
+        datetime fecha_registro
+    }
+    PARTICIPANTE {
+        int id PK
+        int grupo_id FK
+        string nombres
+        string apellidos
+        bool es_registrante
+    }
+    CURSO {
+        int id PK
+        string nombre
+        string semestre
+        text descripcion
+        string codigo_invitacion UK
+        bool codigo_activo
+        bool archivado
+        datetime fecha_creacion
+    }
+    INSCRIPCION_CURSO {
+        int id PK
+        int curso_id FK
+        int grupo_id FK
+        datetime fecha_inscripcion
+    }
+    RETO {
+        int id PK
+        int reto_origen_id FK "nullable"
+        string titulo
+        text instrucciones
+        datetime fecha_inicio
+        datetime fecha_fin
+        int duracion_maxima_min
+        decimal puntaje_total "1 a 100"
+        bool es_borrador
+        datetime fecha_creacion
+    }
+    RETO_CURSO {
+        int id PK
+        int reto_id FK
+        int curso_id FK
+        bool ranking_publicado
+        datetime fecha_publicacion "nullable"
+    }
+    PREGUNTA {
+        int id PK
+        int reto_id FK
+        int orden
+        enum tipo "CERRADA | ABIERTA"
+        text enunciado "texto con marcadores [[n]]"
+        decimal puntaje
+    }
+    CAMPO_RESPUESTA {
+        int id PK
+        int pregunta_id FK
+        int orden
+        enum tipo "SHORTANSWER | NUMERICAL | MULTICHOICE | MULTIRESPONSE"
+        decimal puntaje
+        text retroalimentacion_general
+    }
+    OPCION_RESPUESTA {
+        int id PK
+        int campo_id FK
+        int orden
+        string texto "o valor si NUMERICAL"
+        decimal valor_numerico "solo NUMERICAL"
+        decimal tolerancia "solo NUMERICAL"
+        decimal porcentaje_credito "0 a 100"
+        text retroalimentacion
+    }
+    INTENTO {
+        int id PK
+        int grupo_id FK
+        int reto_curso_id FK
+        datetime fecha_inicio
+        datetime fecha_limite
+        datetime fecha_envio "nullable, desempate"
+        enum estado "EN_CURSO | ENVIADO | AUTOENVIADO"
+        decimal puntaje_total
+    }
+    RESPUESTA {
+        int id PK
+        int intento_id FK
+        int pregunta_id FK
+        text texto_abierto "solo ABIERTA"
+        decimal puntaje_automatico
+        decimal puntaje_final
+        bool corregida_manualmente
+        bool calificada
+        text comentario_profesor "solo ABIERTA"
+        datetime fecha_actualizacion
+    }
+    RESPUESTA_ELEMENTO {
+        int id PK
+        int respuesta_id FK
+        int campo_id FK
+        string valor
+        decimal credito_obtenido
+        bool es_correcta
+    }
+```
+
+## Entidades y requerimientos que cubren
+
+| Entidad | Para qué existe | RF |
+| --- | --- | --- |
+| USUARIO | Cuenta de acceso (modelo de usuario de Django). Rol PROFESOR (una sola cuenta) o GRUPO. | RF-01, 05, 06, 07 |
+| GRUPO | Equipo con nombre único; una cuenta de usuario por grupo. | RF-02, 03, 12 |
+| PARTICIPANTE | Estudiante sin usuario propio: nombres y apellidos en campos separados. | RF-02, 04, 44 |
+| CURSO | Clase de un semestre con código de invitación regenerable o desactivable. | RF-08, 09 |
+| INSCRIPCION_CURSO | Relación N:M grupo–curso. Único (curso, grupo); máximo 15 por curso. | RF-10, 11, 12 |
+| RETO | Formulario con ventana de fechas, duración máxima y puntaje total. `reto_origen_id` registra de qué reto se duplicó. | RF-14, 15, 16 |
+| RETO_CURSO | Asignación N:M reto–curso. Aquí vive la publicación del ranking, porque cada reto tiene un ranking por curso. | RF-16, 37, 38, 39 |
+| PREGUNTA | Pregunta cerrada (enunciado con marcadores [[n]] donde van los campos) o abierta, armada en el editor visual. | RF-20, 22, 23 |
+| CAMPO_RESPUESTA | Cada campo que el profesor agrega en el editor (respuesta corta, numérica, selección única o múltiple) con su puntaje. | RF-20, 21, 24 |
+| OPCION_RESPUESTA | Opciones o respuestas aceptadas de un campo, con crédito parcial, tolerancia y retroalimentación. | RF-21, 23 |
+| INTENTO | Única resolución de un grupo en un reto de un curso. Único (grupo, reto_curso). | RF-26 a 32 |
+| RESPUESTA | Respuesta a una pregunta: puntaje automático, puntaje final (corregible), comentario del profesor en abiertas. Único (intento, pregunta). | RF-28, 33 a 36, 42, 43 |
+| RESPUESTA_ELEMENTO | Lo que el grupo escribió o marcó en cada campo y si acertó. | RF-33, 42 |
