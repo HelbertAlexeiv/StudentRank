@@ -4,7 +4,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Fase previa a la implementación: el repositorio solo contiene `README.md`, que es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). Aún no hay código, sistema de build ni pruebas. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos de build/test/lint cuando se creen los proyectos.
+Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django está recién creado y el frontend aún no existe. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
+
+## Backend: configuración y comandos
+
+El proyecto Django está en `backend/` (proyecto `backend`, apps `cuentas`, `cursos`, `retos`, `intentos`, `rankings`), con su entorno virtual en `backend/venv`. Ejecuta los comandos desde `backend/`:
+
+```
+venv\Scripts\activate            # o: venv/Scripts/python.exe ...
+pip install -r requirements.txt
+python manage.py runserver
+python manage.py test            # una app: python manage.py test retos
+```
+
+La configuración sensible se lee con `django-environ` desde `backend/.env` (ignorado por git). Copia `backend/.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`) y `ALLOWED_HOSTS` (lista separada por comas).
 
 ## Stack previsto
 
