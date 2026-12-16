@@ -45,6 +45,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'cuentas',
+    'cursos',
+    'intentos',
+    'rankings',
+    'retos',
 ]
 
 MIDDLEWARE = [
@@ -133,3 +138,5 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+AUTH_USER_MODEL = 'cuentas.Usuario'
