@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Estado del proyecto
+
+Fase previa a la implementación: el repositorio solo contiene `README.md`, que es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). Aún no hay código, sistema de build ni pruebas. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos de build/test/lint cuando se creen los proyectos.
+
+## Stack previsto
+
+- Backend: Django + Django REST Framework
+- Frontend: React + Vite + Tailwind (responsive; sin app móvil nativa)
+- Despliegue: Oracle Cloud Infrastructure, servido por HTTPS
+- Una **demo solo-frontend** aparte (RF-46/47) funciona con datos simulados, sin backend; permite cambiar entre vista de profesor y de grupo y se reinicia al recargar. Diseña la capa de datos del frontend para que el cliente de la API se pueda reemplazar por un mock en memoria.
+
+## Esenciales del dominio
+
+- **Solo dos roles**: Profesor y Grupo (RF-06). Hay una única cuenta de profesor, creada al desplegar; no hay autorregistro de profesores (RF-07).
+- **El Grupo es la cuenta de usuario.** Los participantes son solo nombres (nombres y apellidos en campos separados) dentro de un grupo y no tienen login. Los nombres de grupo son únicos en toda la plataforma (RF-03).
+- **Curso**: máximo 15 grupos inscritos; al llegar a 15, el código de invitación deja de aceptar inscripciones (RF-11). El código se puede regenerar o desactivar.
+- **Reto**: se puede asignar a varios cursos; tiene una ventana de inicio/fin y una duración máxima del intento obligatoria. Estados: borrador → programado → abierto → cerrado → calificado → ranking publicado (RF-19). Las preguntas quedan bloqueadas en cuanto un grupo lo inicia (RF-17).
+- **Preguntas**: formato Cloze; tipos numérica con tolerancia, selección única, selección múltiple y abierta (calificada a mano). El puntaje total va de 1 a 100 y se reparte entre las preguntas; el sistema avisa si la suma no coincide (RF-23).
+- **Intento**: exactamente uno por grupo y por reto, sin reinicio (RF-27). Las respuestas se guardan automáticamente; el tiempo sigue corriendo en el servidor aunque se caiga la conexión. Tiempo restante = mín(inicio + duración máxima, fin del reto). Envío automático al agotarse el tiempo. La fecha y hora de envío registrada por el servidor es el criterio de desempate del ranking.
+
+## Reglas de ranking y nota (críticas para el negocio)
+
+El ranking es por reto **y por curso** (RF-37):
+1. Grupos que enviaron con puntaje > 0, de mayor a menor puntaje.
+2. A igual puntaje, va primero quien envió antes según la hora del servidor.
+3. Al final, los que no enviaron o sacaron 0 puntos, con nota 0.00.
+
+Nota para la posición `p`, con `N` = número de grupos **inscritos en el curso** (no el número de envíos):
+
+```
+nota = round(5 - 1.5 * (p-1)/(N-1), 2)   # N == 1 → 5.00
+```
+
+La fórmula solo se aplica a grupos con puntaje > 0; los demás reciben 0.00. El README trae un ejemplo resuelto (6 inscritos, 5 envíos) que sirve como caso de prueba.
+
+- El ranking está oculto para los grupos hasta que el profesor lo publica. El botón de publicar solo se habilita con el reto cerrado y todos los envíos calificados (RF-38/39).
+- Los grupos nunca ven nombres de participantes en los rankings (RF-41). La revisión de respuestas (respuestas correctas y comentarios del profesor en preguntas abiertas) solo está disponible después de publicar (RF-42).
+
+## Otras restricciones
+
+- Todas las fechas usan el reloj del servidor en `America/Bogota` (RNF-01). Nunca confíes en la hora del cliente para inicio, envío o vencimiento.
+- Debe soportar 15 grupos resolviendo un reto al mismo tiempo (RNF-04).
+- El único correo que envía el sistema es el de recuperación de contraseña. La exportación a Excel (RF-44/45) tiene una hoja por actividad, con columnas nombre completo | nota y una fila por participante actual en orden de ranking, incluidos los grupos con 0.00.
+- Fuera de alcance: cuentas individuales por estudiante, subida de archivos, entregas tardías o segundos intentos, medidas antitrampa e integración con Moodle.
