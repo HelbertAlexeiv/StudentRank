@@ -21,6 +21,23 @@ La configuración sensible se lee con `django-environ` desde `backend/.env` (ign
 
 Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgresql`); no se usa SQLite.
 
+Docker (desde `backend/`): `compose.yaml` levanta `db` (postgres:18-alpine, volumen `postgres_data`, expuesto en el puerto 5432 del host) y `backend` (runserver en :8000, con el código montado para recarga automática). Ambos leen `backend/.env`; dentro de Compose, `DB_HOST` se sobreescribe a `db`, mientras que fuera de Docker se usa `localhost`.
+
+```
+docker compose up -d --build
+docker compose exec backend python manage.py <comando>   # ej. migrate, test
+docker compose logs -f backend
+```
+
+## Modelos: convenciones y decisiones
+
+- Las FK entre apps se declaran como texto (`ForeignKey('cuentas.Grupo')`). Para el usuario se usa `settings.AUTH_USER_MODEL`. `rankings` no tiene modelos: calcula ranking, nota y Excel a partir de las otras apps.
+- `cuentas.Usuario` inicia sesión con **correo** (`USERNAME_FIELD = 'email'`, sin `username`) y tiene `rol` PROFESOR/GRUPO. Un constraint impide un segundo profesor; la cuenta del profesor se crea con `createsuperuser`.
+- `Intento` cuelga de `RetoCurso` (no de `Reto`), porque el ranking es por reto y por curso.
+- **No se usa formato Cloze** (el README lo menciona solo como referencia de los tipos de pregunta). Las preguntas se arman de forma visual en el frontend: una `Pregunta` tiene un `enunciado` en texto plano y uno o varios `CampoRespuesta` ordenados por `orden`, cada uno con su `tipo`. El `puntaje` de la pregunta se reparte entre sus campos según `peso`.
+- `Reto.publicado = False` equivale a borrador. `estado_por_fechas` solo resuelve borrador/programado/abierto/cerrado; calificado y ranking publicado se calculan por `RetoCurso`.
+- `Respuesta.pregunta` y `RespuestaElemento.campo` usan `on_delete=RESTRICT`: no se puede borrar una pregunta ya respondida, pero sí el reto completo en cascada.
+
 ## Stack previsto
 
 - Backend: Django + Django REST Framework
@@ -34,7 +51,7 @@ Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgre
 - **El Grupo es la cuenta de usuario.** Los participantes son solo nombres (nombres y apellidos en campos separados) dentro de un grupo y no tienen login. Los nombres de grupo son únicos en toda la plataforma (RF-03).
 - **Curso**: máximo 15 grupos inscritos; al llegar a 15, el código de invitación deja de aceptar inscripciones (RF-11). El código se puede regenerar o desactivar.
 - **Reto**: se puede asignar a varios cursos; tiene una ventana de inicio/fin y una duración máxima del intento obligatoria. Estados: borrador → programado → abierto → cerrado → calificado → ranking publicado (RF-19). Las preguntas quedan bloqueadas en cuanto un grupo lo inicia (RF-17).
-- **Preguntas**: formato Cloze; tipos numérica con tolerancia, selección única, selección múltiple y abierta (calificada a mano). El puntaje total va de 1 a 100 y se reparte entre las preguntas; el sistema avisa si la suma no coincide (RF-23).
+- **Preguntas**: se crean de forma visual (sin sintaxis Cloze); tipos numérica con tolerancia, selección única, selección múltiple y abierta (calificada a mano). El puntaje total va de 1 a 100 y se reparte entre las preguntas; el sistema avisa si la suma no coincide (RF-23).
 - **Intento**: exactamente uno por grupo y por reto, sin reinicio (RF-27). Las respuestas se guardan automáticamente; el tiempo sigue corriendo en el servidor aunque se caiga la conexión. Tiempo restante = mín(inicio + duración máxima, fin del reto). Envío automático al agotarse el tiempo. La fecha y hora de envío registrada por el servidor es el criterio de desempate del ranking.
 
 ## Reglas de ranking y nota (críticas para el negocio)
