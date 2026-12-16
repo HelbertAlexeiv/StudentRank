@@ -51,7 +51,7 @@ Son 47 requerimientos agrupados en 10 módulos.
 - **RF-18** El profesor ve una vista previa del reto tal como lo verá un grupo.
 - **RF-19** Cada reto muestra su estado: borrador, programado, abierto, cerrado, calificado, ranking publicado.
 
-### 4. Preguntas (formato Cloze)
+### 4. Preguntas
 
 - **RF-20** El profesor agrega preguntas y tipos de respuestas de forma visual
 - **RF-21** Tipos soportados: numérica con tolerancia, selección única y selección múltiple, (considerar agregar más tipos si se puede).
