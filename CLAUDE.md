@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django está recién creado y el frontend aún no existe. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
+Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) es la plantilla inicial de Vite + React, todavía sin Tailwind. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
 
 ## Backend: configuración y comandos
 
@@ -17,17 +17,22 @@ python manage.py runserver
 python manage.py test            # una app: python manage.py test retos
 ```
 
-La configuración sensible se lee con `django-environ` desde `backend/.env` (ignorado por git). Copia `backend/.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas) y las de la base de datos `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
+La configuración sensible se lee con `django-environ` desde el `.env` de la raíz del repo (ignorado por git). Copia `.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas) y las de la base de datos `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
 
 Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgresql`); no se usa SQLite.
 
-Docker (desde `backend/`): `compose.yaml` levanta `db` (postgres:18-alpine, volumen `postgres_data`, expuesto en el puerto 5432 del host) y `backend` (runserver en :8000, con el código montado para recarga automática). Ambos leen `backend/.env`; dentro de Compose, `DB_HOST` se sobreescribe a `db`, mientras que fuera de Docker se usa `localhost`.
+Docker (desde la raíz del repo, donde está `compose.yaml`): levanta `db` (postgres:18-alpine, volumen `postgres_data`, expuesto en el puerto 5432 del host) y `backend` (runserver en :8000, con el código montado para recarga automática) y `frontend` (Vite en :5173, con recarga en caliente). `db` y `backend` leen ese mismo `.env`; dentro de Compose, `DB_HOST` se sobreescribe a `db`, mientras que fuera de Docker se usa `localhost`.
 
 ```
 docker compose up -d --build
 docker compose exec backend python manage.py <comando>   # ej. migrate, test
 docker compose logs -f backend
+docker compose up -d --build -V frontend                  # tras cambiar package.json
 ```
+
+El contenedor `frontend` usa sus propios `node_modules` (volumen anónimo), separados de los de Windows; `-V` los renueva.
+
+Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run lint`.
 
 ## Modelos: convenciones y decisiones
 

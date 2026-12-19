@@ -1,5 +1,5 @@
-# Entorno de desarrollo del backend: Django + PostgreSQL.
-# Las variables (DB_*, SECRET_KEY, ...) se leen de backend/.env.
+# Entorno de desarrollo: PostgreSQL + Django + React (Vite).
+# Las variables (DB_*, SECRET_KEY, ...) se leen del .env de esta misma carpeta.
 #   docker compose up -d --build
 #   docker compose exec backend python manage.py migrate
 
@@ -26,7 +26,7 @@ services:
       retries: 10
 
   backend:
-    build: .
+    build: ./backend
     restart: unless-stopped
     env_file: .env
     environment:
@@ -37,10 +37,23 @@ services:
       - "8000:8000"
     volumes:
       # Monta el código para que runserver recargue al guardar.
-      - .:/app
+      - ./backend:/app
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      # En Windows los cambios del bind mount no generan eventos; Vite debe sondear.
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Conserva los node_modules de Linux; los de Windows no sirven en el contenedor.
+      - /app/node_modules
 
 volumes:
   postgres_data:
