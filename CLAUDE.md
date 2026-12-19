@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) es la plantilla inicial de Vite + React, todavía sin Tailwind. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
+Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) tiene la interfaz base (barra, layouts, rutas y estilos) con pantallas provisionales, sin login ni conexión a la API. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
 
 ## Backend: configuración y comandos
 
@@ -33,6 +33,15 @@ docker compose up -d --build -V frontend                  # tras cambiar package
 El contenedor `frontend` usa sus propios `node_modules` (volumen anónimo), separados de los de Windows; `-V` los renueva.
 
 Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run lint`.
+
+## Frontend: estructura y convenciones
+
+- JavaScript, React Router y Tailwind 4 con componentes propios; iconos de `lucide-react`. El alias `@` apunta a `frontend/src`.
+- `src/routes.jsx` define todas las rutas; `src/layouts/` tiene la barra compartida y los layouts de profesor, grupo y pantallas sin barra; `src/pages/{publico,profesor,grupo}/` tiene una pantalla por ruta. Las que faltan usan `PantallaPendiente`.
+- `src/components/` tiene los componentes compartidos: `Boton`, `Campo`, `Tarjeta`, `Modal`, `Tabla` y `EtiquetaEstado`. Cada archivo empieza con un ejemplo de uso; reutilízalos antes de crear otros.
+- Los colores, fuentes, radios y tamaños de texto se definen en `@theme` de `src/index.css` (`bg-primary`, `text-on-surface-variant`, `text-title-lg`). Usa esas clases en lugar de valores sueltos. Solo hay tema claro.
+- Las rutas aún no están protegidas por rol (RF-06): falta la sesión, que será con JWT. El nombre de usuario de la barra y los accesos del login son provisionales.
+- Vite reenvía `/api` a `API_PROXY_TARGET` (por defecto `http://localhost:8000`; en Compose, `http://backend:8000`).
 
 ## Modelos: convenciones y decisiones
 
