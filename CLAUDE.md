@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Inicio de la implementación: `README.md` es la especificación completa de requerimientos (RF-01..RF-47, RNF-01..RNF-05). El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) tiene la interfaz base (barra, layouts, rutas y estilos) con pantallas provisionales, sin login ni conexión a la API. Lee el README antes de implementar cualquier cosa, cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
+Inicio de la implementación: la especificación completa (RF-01..RF-47, RNF-01..RNF-05) está en la wiki, clonada en `StudentRank.wiki/` (repo git aparte, ignorado por este); `README.md` solo presenta el proyecto y explica cómo levantarlo. Si la carpeta no existe, clónala con `git clone https://github.com/HelbertAlexeiv/StudentRank.wiki.git`. El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) tiene la interfaz base (barra, layouts, rutas y estilos) con pantallas provisionales, sin login ni conexión a la API. Lee las páginas de la wiki que apliquen antes de implementar cualquier cosa (índice en `StudentRank.wiki/Home.md`), cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
 
 ## Backend: configuración y comandos
 
@@ -48,7 +48,7 @@ Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run 
 - Las FK entre apps se declaran como texto (`ForeignKey('cuentas.Grupo')`). Para el usuario se usa `settings.AUTH_USER_MODEL`. `rankings` no tiene modelos: calcula ranking, nota y Excel a partir de las otras apps.
 - `cuentas.Usuario` inicia sesión con **correo** (`USERNAME_FIELD = 'email'`, sin `username`) y tiene `rol` PROFESOR/GRUPO. Un constraint impide un segundo profesor; la cuenta del profesor se crea con `createsuperuser`.
 - `Intento` cuelga de `RetoCurso` (no de `Reto`), porque el ranking es por reto y por curso.
-- **No se usa formato Cloze** (el README lo menciona solo como referencia de los tipos de pregunta). Las preguntas se arman de forma visual en el frontend: una `Pregunta` tiene un `enunciado` en texto plano y uno o varios `CampoRespuesta` ordenados por `orden`, cada uno con su `tipo`. El `puntaje` de la pregunta se reparte entre sus campos según `peso`.
+- **No se usa formato Cloze**: las preguntas se arman de forma visual en el frontend, sin sintaxis que escribir; una `Pregunta` tiene un `enunciado` en texto plano y uno o varios `CampoRespuesta` ordenados por `orden`, cada uno con su `tipo`. El `puntaje` de la pregunta se reparte entre sus campos según `peso`.
 - `Reto.publicado = False` equivale a borrador. `estado_por_fechas` solo resuelve borrador/programado/abierto/cerrado; calificado y ranking publicado se calculan por `RetoCurso`.
 - `Respuesta.pregunta` y `RespuestaElemento.campo` usan `on_delete=RESTRICT`: no se puede borrar una pregunta ya respondida, pero sí el reto completo en cascada.
 
@@ -81,7 +81,7 @@ Nota para la posición `p`, con `N` = número de grupos **inscritos en el curso*
 nota = round(5 - 1.5 * (p-1)/(N-1), 2)   # N == 1 → 5.00
 ```
 
-La fórmula solo se aplica a grupos con puntaje > 0; los demás reciben 0.00. El README trae un ejemplo resuelto (6 inscritos, 5 envíos) que sirve como caso de prueba.
+La fórmula solo se aplica a grupos con puntaje > 0; los demás reciben 0.00. `StudentRank.wiki/Reglas-de-ranking-y-nota.md` trae un ejemplo resuelto (6 inscritos, 5 envíos) que sirve como caso de prueba.
 
 - El ranking está oculto para los grupos hasta que el profesor lo publica. El botón de publicar solo se habilita con el reto cerrado y todos los envíos calificados (RF-38/39).
 - Los grupos nunca ven nombres de participantes en los rankings (RF-41). La revisión de respuestas (respuestas correctas y comentarios del profesor en preguntas abiertas) solo está disponible después de publicar (RF-42).
