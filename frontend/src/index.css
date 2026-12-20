@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+/* Sistema de diseño. Cada variable genera sus clases de Tailwind:
+   --color-primary -> bg-primary, text-primary, border-primary...
+   "on-x" es el color del texto que va encima de "x". */
+@theme {
+  --color-primary: #3e6a00;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #78b82a;
+  --color-on-primary-container: #264400;
+  --color-secondary: #4b662c;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #c9eba1;
+  --color-on-secondary-container: #4f6b2f;
+  --color-tertiary: #a32b85;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #fc77d3;
+  --color-on-tertiary-container: #75005e;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-surface: #f7fbeb;
+  --color-surface-dim: #d8dccc;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f5e5;
+  --color-surface-container: #ecf0df;
+  --color-surface-container-high: #e6eada;
+  --color-surface-container-highest: #e0e4d4;
+  --color-on-surface: #191d13;
+  --color-on-surface-variant: #424938;
+  --color-outline: #727a66;
+  --color-outline-variant: #c2cab3;
+
+  --font-headline: 'Red Hat Display', sans-serif;
+  --font-body: 'Radio Canada Big', sans-serif;
+
+  --radius: 8px; /* clase "rounded" */
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 48px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 700;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 36px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--font-weight: 600;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 500;
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-body text-body-lg text-on-surface antialiased;
+  }
+}
