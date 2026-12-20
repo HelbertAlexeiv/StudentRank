@@ -49,6 +49,9 @@ coverage.xml
 .ruff_cache/
 .pyright/
 
+# Wiki y documentación
+StudentRank.wiki/
+
 # ============================================================
 # Node / React / Vite (frontend y demo)
 # ============================================================
