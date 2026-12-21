@@ -4,7 +4,7 @@ Guía para los agentes de código que trabajan en este repositorio.
 
 ## Estado del proyecto
 
-Inicio de la implementación: la especificación completa (RF-01..RF-47, RNF-01..RNF-05) está en la wiki, clonada en `StudentRank.wiki/` (repo git aparte, ignorado por este); `README.md` solo presenta el proyecto y explica cómo levantarlo. Si la carpeta no existe, clónala con `git clone https://github.com/HelbertAlexeiv/StudentRank.wiki.git`. El backend Django tiene los modelos, pero aún no la API; el frontend (`frontend/`) tiene la interfaz base (barra, layouts, rutas y estilos) con pantallas provisionales, sin login ni conexión a la API. Lee las páginas de la wiki que apliquen antes de implementar cualquier cosa (índice en `StudentRank.wiki/Home.md`), cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen.
+La especificación completa (RF-01..RF-47, RNF-01..RNF-05) está en la wiki, clonada en `StudentRank.wiki/` (repo git aparte, ignorado por este). Lee las páginas de la wiki que apliquen antes de implementar cualquier cosa (índice en `StudentRank.wiki/Home.md`), cita los IDs de requerimiento (ej. `RF-27`) cuando aplique, y actualiza este archivo con los comandos nuevos a medida que se agreguen. El backend usa Django REST Framework con JWT; los módulos de autenticación, cursos, grupos, actividades, intentos, calificación, rankings y exportación están en `backend/`. El frontend (`frontend/`) consume `/api` mediante `src/api/cliente.js` y la sesión por roles se controla en `src/auth.jsx`.
 
 ## Backend: configuración y comandos
 
@@ -17,7 +17,7 @@ python manage.py runserver
 python manage.py test            # una app: python manage.py test retos
 ```
 
-La configuración sensible se lee con `django-environ` desde el `.env` de la raíz del repo (ignorado por git). Copia `.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas) y las de la base de datos `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
+La configuración sensible se lee con `django-environ` desde el `.env` de la raíz del repo (ignorado por git). Copia `.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` y la configuración SMTP (`EMAIL_*`) para habilitar el correo de recuperación en producción. El backend usa el correo de consola por defecto en desarrollo.
 
 Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgresql`); no se usa SQLite.
 
@@ -34,14 +34,16 @@ El contenedor `frontend` usa sus propios `node_modules` (volumen anónimo), sepa
 
 Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run lint`.
 
+Verificación focalizada: desde `backend/`, `venv\Scripts\python.exe manage.py check` y `venv\Scripts\python.exe manage.py test rankings`.
+
 ## Frontend: estructura y convenciones
 
 - JavaScript, React Router y Tailwind 4 con componentes propios; iconos de `lucide-react`. El alias `@` apunta a `frontend/src`.
 - `src/routes.jsx` define todas las rutas; `src/layouts/` tiene la barra compartida y los layouts de profesor, grupo y pantallas sin barra; `src/pages/{publico,profesor,grupo}/` tiene una pantalla por ruta. Las que faltan usan `PantallaPendiente`.
 - `src/components/` tiene los componentes compartidos: `Boton`, `Campo`, `Tarjeta`, `Modal`, `Tabla` y `EtiquetaEstado`. Cada archivo empieza con un ejemplo de uso; reutilízalos antes de crear otros.
 - Los colores, fuentes, radios y tamaños de texto se definen en `@theme` de `src/index.css` (`bg-primary`, `text-on-surface-variant`, `text-title-lg`). Usa esas clases en lugar de valores sueltos. Solo hay tema claro.
-- Las rutas aún no están protegidas por rol (RF-06): falta la sesión, que será con JWT. El nombre de usuario de la barra y los accesos del login son provisionales.
-- `src/api/cliente.js` es el único lugar que usa `axios` (el cliente HTTP del proyecto; no uses `fetch`): las pantallas llaman a `api.get/post/put/patch/delete` y los fallos llegan como `ErrorApi` (`message` y `campos`, a partir de los errores de DRF). Aún no envía el token JWT.
+- `src/auth.jsx` protege las rutas por rol (RF-06); el cliente guarda tokens JWT durante la pestaña y renueva el token de acceso.
+- `src/api/cliente.js` es el único lugar que usa `axios` (el cliente HTTP del proyecto; no uses `fetch`): las pantallas llaman a `api.get/post/put/patch/delete/descargar` y los fallos llegan como `ErrorApi` (`message` y `campos`, a partir de los errores de DRF).
 - El navegador siempre llama a `/api` en su mismo dominio, por lo que no se usa CORS.
 - Vite reenvía `/api` a `API_PROXY_TARGET` (por defecto `http://localhost:8000`; en Compose, `http://backend:8000`).
 
@@ -59,7 +61,7 @@ Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run 
 - Backend: Django + Django REST Framework
 - Frontend: React + Vite + Tailwind (responsive; sin app móvil nativa)
 - Despliegue: Oracle Cloud Infrastructure, servido por HTTPS
-- Una **demo solo-frontend** aparte (RF-46/47) funciona con datos simulados, sin backend; permite cambiar entre vista de profesor y de grupo y se reinicia al recargar. Diseña la capa de datos del frontend para que el cliente de la API se pueda reemplazar por un mock en memoria.
+- La ruta `/demo` (RF-46/47) funciona solo en el frontend con datos simulados, sin cuenta ni backend; permite cambiar entre vista de profesor y grupo y se reinicia al recargar.
 
 ## Esenciales del dominio
 

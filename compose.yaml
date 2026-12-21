@@ -50,8 +50,6 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       # Vite reenvía /api al backend por la red de Compose.
       API_PROXY_TARGET: http://backend:8000
-      # "mock" usa datos de prueba; "http" usa la API real.
-      VITE_API_MODE: ${VITE_API_MODE:-mock}
     ports:
       - "5173:5173"
     volumes:
