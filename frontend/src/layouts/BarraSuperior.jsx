@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
+import { useAuth } from '@/auth-context'
 import isotipo from '@/assets/Isotipo.webp'
 import logotipo from '@/assets/Logotipo.webp'
 
@@ -41,6 +42,9 @@ function Enlaces({ enlaces, onNavegar }) {
  */
 function BarraSuperior({ rol, IconoRol, enlaces, nombreUsuario }) {
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const { usuario, cerrarSesion } = useAuth()
+  const navigate = useNavigate()
+  const nombre = nombreUsuario || usuario?.grupo?.nombre || usuario?.email || 'Cuenta'
   const cerrarMenu = () => setMenuAbierto(false)
 
   return (
@@ -67,23 +71,26 @@ function BarraSuperior({ rol, IconoRol, enlaces, nombreUsuario }) {
 
         <div className="flex items-center gap-2 sm:gap-4">
           <span className="hidden max-w-48 truncate text-label-lg sm:block lg:hidden xl:block">
-            {nombreUsuario}
+            {nombre}
           </span>
           <div
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-headline text-label-lg text-on-primary"
             aria-hidden="true"
           >
-            {iniciales(nombreUsuario)}
+            {iniciales(nombre)}
           </div>
-          {/* Provisional: cuando exista el login, aquí se cierra la sesión (RF-05). */}
-          <Link
-            to="/login"
+          <button
+            type="button"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
             className={claseBotonIcono}
+            onClick={() => {
+              cerrarSesion()
+              navigate('/login', { replace: true })
+            }}
           >
             <LogOut className="size-5" aria-hidden="true" />
-          </Link>
+          </button>
           <button
             type="button"
             className={`${claseBotonIcono} lg:hidden`}

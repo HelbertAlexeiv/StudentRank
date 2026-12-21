@@ -17,6 +17,56 @@
 import axios from 'axios'
 
 const http = axios.create({ baseURL: '/api', headers: { Accept: 'application/json' } })
+const TOKEN_KEY = 'studentrank.tokens'
+
+function leerTokens() {
+  try {
+    return JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null')
+  } catch {
+    sessionStorage.removeItem(TOKEN_KEY)
+    return null
+  }
+}
+
+export function guardarTokens(tokens) {
+  sessionStorage.setItem(TOKEN_KEY, JSON.stringify(tokens))
+}
+
+export function borrarTokens() {
+  sessionStorage.removeItem(TOKEN_KEY)
+}
+
+export function hayTokens() {
+  const tokens = leerTokens()
+  return Boolean(tokens?.access || tokens?.refresh)
+}
+
+http.interceptors.request.use((config) => {
+  const tokens = leerTokens()
+  if (tokens?.access) config.headers.Authorization = `Bearer ${tokens.access}`
+  return config
+})
+
+http.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error.config
+    const tokens = leerTokens()
+    if (error.response?.status === 401 && tokens?.refresh && !config._reintento) {
+      config._reintento = true
+      try {
+        const respuesta = await axios.post('/api/auth/refresh/', { refresh: tokens.refresh })
+        guardarTokens({ ...tokens, access: respuesta.data.access })
+        config.headers.Authorization = `Bearer ${respuesta.data.access}`
+        return http(config)
+      } catch {
+        borrarTokens()
+        window.dispatchEvent(new Event('studentrank:sesion-expirada'))
+      }
+    }
+    return Promise.reject(error)
+  },
+)
 
 const MENSAJES = {
   0: 'No se pudo conectar con el servidor. Revisa tu conexión.',
@@ -30,8 +80,11 @@ export class ErrorApi extends Error {
   /** `estado` es el código HTTP, o 0 si no hubo respuesta. `datos` es el JSON recibido, o null. */
   constructor(estado, datos = null) {
     const { detail, non_field_errors: generales, ...resto } = datos ?? {}
+    const primerErrorCampo = Object.values(resto)
+      .map((mensajes) => (Array.isArray(mensajes) ? mensajes[0] : mensajes))
+      .find((mensaje) => typeof mensaje === 'string')
     super(
-      detail ?? generales?.[0] ?? MENSAJES[estado] ?? 'Ocurrió un error. Inténtalo de nuevo.',
+      detail ?? generales?.[0] ?? primerErrorCampo ?? MENSAJES[estado] ?? 'Ocurrió un error. Inténtalo de nuevo.',
     )
     this.name = 'ErrorApi'
     this.estado = estado
@@ -66,4 +119,13 @@ export const api = {
   put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
   patch: (ruta, cuerpo) => pedir('PATCH', ruta, cuerpo),
   delete: (ruta) => pedir('DELETE', ruta),
+  descargar: async (ruta) => {
+    try {
+      const response = await http.get(ruta, { responseType: 'blob' })
+      return response.data
+    } catch (error) {
+      const { response } = error
+      throw new ErrorApi(response?.status ?? 0, response ? leerJson(response) : null)
+    }
+  },
 }
