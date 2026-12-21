@@ -38,7 +38,7 @@ function Demo() {
       <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <Link to="/login" className="inline-flex items-center gap-2 text-label-lg text-primary hover:underline"><ArrowLeft className="size-4" /> Salir de la demo</Link>
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-label-sm font-semibold uppercase tracking-wide text-primary">UIS Académico · {modo === 'DOCENTE' ? 'Vista docente' : 'Vista de grupo'}</p><h1 className="mt-1 font-headline text-display-lg max-sm:text-headline-lg">{modo === 'DOCENTE' ? 'Cursos y actividades' : 'Mis actividades'}</h1><p className="mt-2 text-body-md text-on-surface-variant">Demo local con datos de ejemplo. Los cambios se reinician al recargar la página.</p></div>
+          <div><p className="text-label-sm font-semibold uppercase tracking-wide text-primary">StudentRank · {modo === 'DOCENTE' ? 'Vista docente' : 'Vista de grupo'}</p><h1 className="mt-1 font-headline text-display-lg max-sm:text-headline-lg">{modo === 'DOCENTE' ? 'Cursos y actividades' : 'Mis actividades'}</h1><p className="mt-2 text-body-md text-on-surface-variant">Demo local con datos de ejemplo. Los cambios se reinician al recargar la página.</p></div>
           {modo === 'DOCENTE' && <Boton onClick={agregarActividad}><ClipboardList className="size-4" /> Crear actividad de prueba</Boton>}
         </header>
         <div className="grid gap-4 md:grid-cols-3">

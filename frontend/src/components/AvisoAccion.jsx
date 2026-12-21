@@ -9,9 +9,10 @@ function AvisoAccion({ mensaje = '', error = '' }) {
 
   return (
     <div
+      key={`${esError ? 'error' : 'mensaje'}-${texto}`}
       role={esError ? 'alert' : 'status'}
       aria-live={esError ? 'assertive' : 'polite'}
-      className={`fixed left-1/2 top-20 z-[60] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-3 rounded-lg border p-4 shadow-lg ${
+      className={`aviso-accion-temporal fixed left-1/2 top-20 z-[60] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-3 rounded-lg border p-4 shadow-lg ${
         esError
           ? 'border-error bg-error-container text-on-error-container'
           : 'border-outline-variant bg-secondary-container text-on-secondary-container'

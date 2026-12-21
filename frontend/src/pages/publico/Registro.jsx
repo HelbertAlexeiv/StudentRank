@@ -38,7 +38,7 @@ function Registro() {
   return (
     <section className="mx-auto max-w-2xl rounded-lg border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
       <AvisoAccion error={error} />
-      <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">UIS Académico</p>
+      <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">StudentRank · Registro de grupos</p>
       <h1 className="mt-2 font-headline text-headline-lg">Crear cuenta de grupo</h1>
       <p className="mt-2 text-body-md text-on-surface-variant">Registra una cuenta compartida para tu equipo. Los participantes no necesitan crear cuentas individuales.</p>
       <form className="mt-6 space-y-5" onSubmit={enviar}>

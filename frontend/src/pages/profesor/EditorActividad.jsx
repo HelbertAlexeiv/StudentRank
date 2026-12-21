@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, ClipboardCheck, Eye, Plus, Trash2 } from 'lucide-react'
 import { api } from '@/api/cliente'
+import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
 import Campo from '@/components/Campo'
 import Tarjeta from '@/components/Tarjeta'
@@ -191,7 +192,7 @@ function EditorActividad() {
           )}
         </div>
       )}
-      {error && <p role="alert" className="rounded bg-error-container p-3 text-body-md text-on-error-container">{error}</p>}
+      <AvisoAccion error={error} />
       <form className="space-y-6" onSubmit={guardar}>
         <Tarjeta titulo="Detalles de la actividad">
           <div className="grid gap-4 sm:grid-cols-2">
