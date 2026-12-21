@@ -95,6 +95,7 @@ class RetoCurso(models.Model):
     )
     ranking_publicado = models.BooleanField(default=False)
     ranking_publicado_en = models.DateTimeField(null=True, blank=True)
+    revision_publicada = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = 'reto asignado a curso'

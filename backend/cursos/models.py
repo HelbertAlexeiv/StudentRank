@@ -1,8 +1,17 @@
 import secrets
 
 from django.db import models
+from django.db.models.functions import Lower
 
 MAX_GRUPOS_POR_CURSO = 15  # RF-11
+
+COLORES_CURSO = (
+    ('verde', 'Verde'),
+    ('azul', 'Azul'),
+    ('violeta', 'Violeta'),
+    ('naranja', 'Naranja'),
+    ('rojo', 'Rojo'),
+)
 
 _ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # sin 0/O ni 1/I
 
@@ -17,6 +26,7 @@ class Curso(models.Model):
     nombre = models.CharField(max_length=100)
     semestre = models.CharField(max_length=20, help_text='Ej. 2026-1')
     descripcion = models.TextField(blank=True)
+    color = models.CharField(max_length=10, choices=COLORES_CURSO, default='verde')
     codigo_invitacion = models.CharField(
         max_length=8,
         unique=True,
@@ -35,6 +45,13 @@ class Curso(models.Model):
         verbose_name = 'curso'
         verbose_name_plural = 'cursos'
         ordering = ['-semestre', 'nombre']
+        constraints = [
+            models.UniqueConstraint(
+                Lower('nombre'),
+                Lower('semestre'),
+                name='curso_nombre_semestre_unico',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.nombre} ({self.semestre})'
