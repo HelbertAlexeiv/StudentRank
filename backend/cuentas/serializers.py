@@ -1,10 +1,10 @@
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from cursos.models import Curso, InscripcionCurso, MAX_GRUPOS_POR_CURSO
-from .models import Grupo, Participante, Usuario
+from .models import Grupo, Participante, Usuario, normalizar_nombre
 
 
 class ParticipanteSerializer(serializers.ModelSerializer):
@@ -28,8 +28,32 @@ class ParticipanteSerializer(serializers.ModelSerializer):
 class ParticipanteEditableSerializer(ParticipanteSerializer):
     id = serializers.IntegerField(required=False)
 
+    def validate(self, attrs):
+        # En un PATCH, `partial` alcanza a la lista anidada y DRF deja de exigir estos campos.
+        faltantes = {
+            campo: ['Este campo es requerido.']
+            for campo in ('nombres', 'apellidos') if campo not in attrs
+        }
+        if faltantes:
+            raise serializers.ValidationError(faltantes)
+        return attrs
 
-class RegistroGrupoSerializer(serializers.Serializer):
+
+class ParticipanteUnicoMixin:
+    """Responde 400 si otra petición registró a la misma persona tras la validación."""
+
+    def save(self, **kwargs):
+        try:
+            return super().save(**kwargs)
+        except IntegrityError as error:
+            if 'participante_unico' not in str(error):
+                raise
+            raise serializers.ValidationError(
+                {'participantes': ['Un participante ya hace parte de otro grupo.']}
+            ) from error
+
+
+class RegistroGrupoSerializer(ParticipanteUnicoMixin, serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
     nombre = serializers.CharField(max_length=100)
@@ -69,9 +93,8 @@ class RegistroGrupoSerializer(serializers.Serializer):
             'email': validated_data.pop('email'),
         })
         grupo = Grupo.objects.create(usuario=user, **validated_data)
-        Participante.objects.bulk_create([
-            Participante(grupo=grupo, **item) for item in participantes
-        ])
+        for item in participantes:
+            Participante.objects.create(grupo=grupo, **item)
         return user
 
 
@@ -92,7 +115,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
         }
 
 
-class GrupoSerializer(serializers.ModelSerializer):
+class GrupoSerializer(ParticipanteUnicoMixin, serializers.ModelSerializer):
     participantes = ParticipanteEditableSerializer(many=True)
     email = serializers.EmailField(source='usuario.email', read_only=True)
 
@@ -100,10 +123,16 @@ class GrupoSerializer(serializers.ModelSerializer):
         model = Grupo
         fields = ['id', 'nombre', 'email', 'participantes']
 
+    def validate_nombre(self, value):
+        # RF-03: la restricción de la base no la valida DRF por su cuenta.
+        if Grupo.objects.filter(nombre__iexact=value).exclude(id=self.instance.id).exists():
+            raise serializers.ValidationError('Ya existe un grupo con este nombre.')
+        return value
+
     def validate_participantes(self, value):
         if not value:
             raise serializers.ValidationError('El grupo debe tener al menos un participante.')
-        validar_nombres_participantes(value)
+        validar_nombres_participantes(value, self.instance)
         return value
 
     @transaction.atomic
@@ -124,13 +153,13 @@ class GrupoSerializer(serializers.ModelSerializer):
             for item in integrantes:
                 participante_id = item.pop('id', None)
                 if participante_id:
-                    Participante.objects.filter(grupo=instance, id=participante_id).update(**item)
+                    Participante(id=participante_id, grupo=instance, **item).save()
                 else:
                     Participante.objects.create(grupo=instance, **item)
         return instance
 
 
-class GrupoAdminSerializer(serializers.Serializer):
+class GrupoAdminSerializer(ParticipanteUnicoMixin, serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False, required=False)
     nombre = serializers.CharField(max_length=100)
@@ -180,7 +209,7 @@ class GrupoAdminSerializer(serializers.Serializer):
     def validate_participantes(self, value):
         if not value:
             raise serializers.ValidationError('El grupo debe tener al menos un participante.')
-        validar_nombres_participantes(value)
+        validar_nombres_participantes(value, self.instance)
         return value
 
     @transaction.atomic
@@ -202,7 +231,8 @@ class GrupoAdminSerializer(serializers.Serializer):
                 })
         user = Usuario.objects.create_user(email=validated_data.pop('email'), password=password)
         grupo = Grupo.objects.create(usuario=user, **validated_data)
-        Participante.objects.bulk_create([Participante(grupo=grupo, **item) for item in participantes])
+        for item in participantes:
+            Participante.objects.create(grupo=grupo, **item)
         if curso:
             InscripcionCurso.objects.create(curso=curso, grupo=grupo)
         return grupo
@@ -233,16 +263,26 @@ class GrupoAdminSerializer(serializers.Serializer):
             for item in participantes:
                 participante_id = item.pop('id', None)
                 if participante_id:
-                    Participante.objects.filter(grupo=instance, id=participante_id).update(**item)
+                    Participante(id=participante_id, grupo=instance, **item).save()
                 else:
                     Participante.objects.create(grupo=instance, **item)
         return instance
 
 
-def validar_nombres_participantes(participantes):
-    nombres = [
-        (item['nombres'].strip().casefold(), item['apellidos'].strip().casefold())
+def validar_nombres_participantes(participantes, grupo=None):
+    """Rechaza repetidos en la lista y personas de otro grupo (`grupo` es el que se edita)."""
+    nombres = {
+        normalizar_nombre(item['nombres'], item['apellidos']):
+            f"{item['nombres'].strip()} {item['apellidos'].strip()}"
         for item in participantes
-    ]
-    if len(nombres) != len(set(nombres)):
+    }
+    if len(nombres) != len(participantes):
         raise serializers.ValidationError('No repitas participantes dentro del mismo grupo.')
+
+    otros = Participante.objects.filter(clave__in=nombres)
+    if grupo:
+        otros = otros.exclude(grupo=grupo)
+    repetidos = [nombres[clave] for clave in otros.values_list('clave', flat=True)]
+    if repetidos:
+        verbo = 'hace' if len(repetidos) == 1 else 'hacen'
+        raise serializers.ValidationError(f"{', '.join(sorted(repetidos))} ya {verbo} parte de otro grupo.")

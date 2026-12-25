@@ -50,7 +50,8 @@ Verificación focalizada: desde `backend/`, `venv\Scripts\python.exe manage.py c
 ## Modelos: convenciones y decisiones
 
 - Las FK entre apps se declaran como texto (`ForeignKey('cuentas.Grupo')`). Para el usuario se usa `settings.AUTH_USER_MODEL`. `rankings` no tiene modelos: calcula ranking, nota y Excel a partir de las otras apps.
-- `cuentas.Usuario` inicia sesión con **correo** (`USERNAME_FIELD = 'email'`, sin `username`) y tiene `rol` PROFESOR/GRUPO. Un constraint impide un segundo profesor; la cuenta del profesor se crea con `createsuperuser`.
+- `cuentas.Usuario` inicia sesión con **correo** (`USERNAME_FIELD = 'email'`, sin `username`) y tiene `rol` PROFESOR/GRUPO. Un constraint impide un segundo profesor; la cuenta del profesor se crea con `createsuperuser`. El correo se guarda sin espacios y en minúsculas (`Usuario.save`), y el inicio de sesión no distingue mayúsculas; `QuerySet.update` y `bulk_create` se saltan esa normalización.
+- Un participante solo puede estar en un grupo (RF-03): `Participante.clave` (nombre sin mayúsculas, tildes ni espacios sobrantes) es única en la base. Guarda participantes con `save()`/`create()`; `bulk_create` y `QuerySet.update` no calculan la clave.
 - `Intento` cuelga de `RetoCurso` (no de `Reto`), porque el ranking es por reto y por curso.
 - **No se usa formato Cloze**: las preguntas se arman de forma visual en el frontend, sin sintaxis que escribir; una `Pregunta` tiene un `enunciado` en texto plano y uno o varios `CampoRespuesta` ordenados por `orden`, cada uno con su `tipo`. El `puntaje` de la pregunta se reparte entre sus campos según `peso`.
 - `Reto.publicado = False` equivale a borrador. `estado_por_fechas` solo resuelve borrador/programado/abierto/cerrado; calificado y ranking publicado se calculan por `RetoCurso`.

@@ -66,7 +66,8 @@ class GrupoDetalleAPIView(generics.RetrieveUpdateDestroyAPIView):
             from rest_framework.exceptions import ValidationError
 
             raise ValidationError('No puedes eliminar un grupo con intentos registrados.')
-        instance.delete()
+        # Borrar el usuario arrastra el grupo; al revés, la cuenta quedaría huérfana.
+        instance.usuario.delete()
 
 
 class SolicitarRestablecimientoAPIView(APIView):
