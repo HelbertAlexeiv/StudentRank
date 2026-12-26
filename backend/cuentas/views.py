@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -20,6 +22,7 @@ from .serializers import (
 )
 
 Usuario = get_user_model()
+logger = logging.getLogger(__name__)
 
 
 class RegistroAPIView(generics.CreateAPIView):
@@ -84,13 +87,17 @@ class SolicitarRestablecimientoAPIView(APIView):
             token = default_token_generator.make_token(usuario)
             frontend_url = settings.FRONTEND_URL.rstrip('/')
             url = f'{frontend_url}/reset-password/{uid}/{token}'
-            send_mail(
-                'Restablece tu contraseña de StudentRank',
-                f'Para crear una nueva contraseña, visita este enlace: {url}',
-                None,
-                [usuario.email],
-                fail_silently=False,
-            )
+            try:
+                send_mail(
+                    'Restablece tu contraseña de StudentRank',
+                    f'Para crear una nueva contraseña, visita este enlace: {url}',
+                    None,
+                    [usuario.email],
+                    fail_silently=False,
+                )
+            except Exception:
+                # Un 500 solo para correos registrados revelaría cuáles existen.
+                logger.exception('No se pudo enviar el correo de recuperación.')
         return Response({
             'detail': 'Si el correo está registrado, recibirás instrucciones para recuperar tu contraseña.'
         })

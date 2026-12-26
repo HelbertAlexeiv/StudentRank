@@ -82,6 +82,86 @@ class AutenticacionApiTests(APITestCase):
         self.assertTrue(usuario.check_password('New-strong-password-94!'))
 
 
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class SesionApiTests(APITestCase):
+    """RF-05: inicio y cierre de sesión y recuperación de contraseña."""
+
+    PASSWORD = 'Strong-team-password-93!'
+    NUEVA = 'New-strong-password-94!'
+
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user('equipo@example.com', self.PASSWORD)
+        Grupo.objects.create(usuario=self.usuario, nombre='Equipo Verde')
+
+    def entrar(self, email='equipo@example.com', password=PASSWORD):
+        return self.client.post('/api/auth/login/', {'email': email, 'password': password}, format='json')
+
+    def renovar(self, refresh):
+        return self.client.post('/api/auth/refresh/', {'refresh': refresh}, format='json')
+
+    def consultar_sesion(self, access):
+        return self.client.get('/api/auth/me/', HTTP_AUTHORIZATION=f'Bearer {access}')
+
+    def pedir_enlace(self, email='equipo@example.com'):
+        return self.client.post('/api/auth/password-reset/', {'email': email}, format='json')
+
+    def restablecer(self):
+        uid, token = re.search(r'/reset-password/([^/\s]+)/([^/\s]+)', mail.outbox[-1].body).groups()
+        return self.client.post('/api/auth/password-reset/confirm/', {
+            'uid': uid, 'token': token, 'password': self.NUEVA,
+        }, format='json')
+
+    def test_cerrar_sesion_revoca_el_token_de_renovacion(self):
+        tokens = self.entrar().data
+
+        respuesta = self.client.post('/api/auth/logout/', {'refresh': tokens['refresh']}, format='json')
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(self.renovar(tokens['refresh']).status_code, 401)
+
+    def test_restablecer_cierra_las_sesiones_y_gasta_el_enlace(self):
+        tokens = self.entrar().data
+        self.assertEqual(self.consultar_sesion(tokens['access']).status_code, 200)
+        self.pedir_enlace()
+
+        self.assertEqual(self.restablecer().status_code, 200)
+
+        self.assertEqual(self.consultar_sesion(tokens['access']).status_code, 401)
+        renovado = self.renovar(tokens['refresh'])
+        # Según la versión, se rechaza al renovar o al usar el token renovado.
+        if renovado.status_code == 200:
+            self.assertEqual(self.consultar_sesion(renovado.data['access']).status_code, 401)
+        else:
+            self.assertEqual(renovado.status_code, 401)
+        self.assertEqual(self.restablecer().status_code, 400)
+        self.assertEqual(self.entrar(password=self.NUEVA).status_code, 200)
+
+    def test_el_profesor_inicia_sesion_y_recupera_su_contrasena(self):
+        Usuario.objects.create_superuser('docente@example.com', self.PASSWORD)
+        self.assertEqual(self.entrar('docente@example.com').status_code, 200)
+
+        self.pedir_enlace('docente@example.com')
+
+        self.assertEqual(self.restablecer().status_code, 200)
+        self.assertEqual(self.entrar('docente@example.com', self.NUEVA).status_code, 200)
+
+    def test_credenciales_incorrectas_responden_en_espanol(self):
+        respuesta = self.entrar(password='otra')
+
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertIn('credenciales', str(respuesta.data['detail']).lower())
+
+    def test_la_recuperacion_no_revela_si_el_correo_existe(self):
+        desconocido = self.pedir_enlace('nadie@example.com')
+        self.assertEqual(len(mail.outbox), 0)
+
+        with patch('cuentas.views.send_mail', side_effect=OSError), self.assertLogs('cuentas.views', 'ERROR'):
+            fallido = self.pedir_enlace()
+
+        self.assertEqual((desconocido.status_code, fallido.status_code), (200, 200))
+        self.assertEqual(desconocido.data, fallido.data)
+
+
 class RegistroGrupoApiTests(APITestCase):
     """RF-01: registro de la cuenta del grupo."""
 

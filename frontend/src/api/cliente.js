@@ -36,9 +36,18 @@ export function borrarTokens() {
   sessionStorage.removeItem(TOKEN_KEY)
 }
 
+export function leerTokenRenovacion() {
+  return leerTokens()?.refresh
+}
+
 export function hayTokens() {
   const tokens = leerTokens()
   return Boolean(tokens?.access || tokens?.refresh)
+}
+
+function expirarSesion() {
+  borrarTokens()
+  window.dispatchEvent(new Event('studentrank:sesion-expirada'))
 }
 
 http.interceptors.request.use((config) => {
@@ -52,17 +61,19 @@ http.interceptors.response.use(
   async (error) => {
     const config = error.config
     const tokens = leerTokens()
+    // El token recién renovado tampoco sirve: la sesión ya no es válida.
+    if (error.response?.status === 401 && config._reintento) expirarSesion()
     if (error.response?.status === 401 && tokens?.refresh && !config._reintento) {
       config._reintento = true
       try {
         const respuesta = await axios.post('/api/auth/refresh/', { refresh: tokens.refresh })
         guardarTokens({ ...tokens, access: respuesta.data.access })
         config.headers.Authorization = `Bearer ${respuesta.data.access}`
-        return http(config)
       } catch {
-        borrarTokens()
-        window.dispatchEvent(new Event('studentrank:sesion-expirada'))
+        expirarSesion()
+        return Promise.reject(error)
       }
+      return http(config)
     }
     return Promise.reject(error)
   },

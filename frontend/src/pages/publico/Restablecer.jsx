@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '@/api/cliente'
+import { useAuth } from '@/auth-context'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
 import Campo from '@/components/Campo'
@@ -8,6 +9,7 @@ import Campo from '@/components/Campo'
 function Restablecer() {
   const { uid, token } = useParams()
   const navigate = useNavigate()
+  const { cerrarSesion } = useAuth()
   const [password, setPassword] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState('')
@@ -23,6 +25,7 @@ function Restablecer() {
     setError('')
     try {
       await api.post('/auth/password-reset/confirm/', { uid, token, password })
+      cerrarSesion()
       navigate('/login', { replace: true, state: { mensaje: 'La contraseña se actualizó. Inicia sesión.' } })
     } catch (fallo) {
       setError(fallo.message)

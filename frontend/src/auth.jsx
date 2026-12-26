@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { api, borrarTokens, guardarTokens, hayTokens } from '@/api/cliente'
+import { api, borrarTokens, guardarTokens, hayTokens, leerTokenRenovacion } from '@/api/cliente'
 import { ContextoAuth, useAuth } from '@/auth-context'
 
 export function ProveedorAuth({ children }) {
@@ -8,6 +8,12 @@ export function ProveedorAuth({ children }) {
   const [cargando, setCargando] = useState(
     !window.location.pathname.startsWith('/demo') && hayTokens(),
   )
+
+  useEffect(() => {
+    const expirada = () => setUsuario(null)
+    window.addEventListener('studentrank:sesion-expirada', expirada)
+    return () => window.removeEventListener('studentrank:sesion-expirada', expirada)
+  }, [])
 
   useEffect(() => {
     if (window.location.pathname.startsWith('/demo') || !hayTokens()) return undefined
@@ -23,11 +29,8 @@ export function ProveedorAuth({ children }) {
       .finally(() => {
         if (activo) setCargando(false)
       })
-    const expirada = () => setUsuario(null)
-    window.addEventListener('studentrank:sesion-expirada', expirada)
     return () => {
       activo = false
-      window.removeEventListener('studentrank:sesion-expirada', expirada)
     }
   }, [])
 
@@ -50,8 +53,11 @@ export function ProveedorAuth({ children }) {
       return cuenta
     },
     cerrarSesion() {
+      const refresh = leerTokenRenovacion()
       borrarTokens()
       setUsuario(null)
+      // Sin esperar la respuesta: salir no se bloquea si el servidor no contesta.
+      if (refresh) api.post('/auth/logout/', { refresh }).catch(() => {})
     },
     actualizarUsuario: setUsuario,
   }), [usuario, cargando])

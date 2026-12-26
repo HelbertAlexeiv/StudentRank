@@ -19,6 +19,8 @@ python manage.py test            # una app: python manage.py test retos
 
 La configuración sensible se lee con `django-environ` desde el `.env` de la raíz del repo (ignorado por git). Copia `.env.example` y genera la clave con `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"`. Variables: `SECRET_KEY`, `DEBUG` (por defecto `False`), `ALLOWED_HOSTS` (lista separada por comas), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` y la configuración SMTP (`EMAIL_*`) para habilitar el correo de recuperación en producción. El backend usa el correo de consola por defecto en desarrollo.
 
+Cerrar sesión revoca el token de renovación en la lista negra de simplejwt; `python manage.py flushexpiredtokens` borra los tokens ya vencidos.
+
 Base de datos: PostgreSQL con el driver `psycopg` 3 (`django.db.backends.postgresql`); no se usa SQLite.
 
 Docker (desde la raíz del repo, donde está `compose.yaml`): levanta `db` (postgres:18-alpine, volumen `postgres_data`, expuesto en el puerto 5432 del host) y `backend` (runserver en :8000, con el código montado para recarga automática) y `frontend` (Vite en :5173, con recarga en caliente). `db` y `backend` leen ese mismo `.env`; dentro de Compose, `DB_HOST` se sobreescribe a `db`, mientras que fuera de Docker se usa `localhost`.
