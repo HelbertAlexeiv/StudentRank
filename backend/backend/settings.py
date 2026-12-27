@@ -136,6 +136,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 AUTH_USER_MODEL = 'cuentas.Usuario'
@@ -170,4 +171,20 @@ EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=False)
 # Sin límite, un servidor SMTP colgado dejaría la petición esperando.
 EMAIL_TIMEOUT = 10
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:5173')
+
+# Producción: Django queda detrás de un proxy que termina HTTPS (RNF-03).
+# La redirección a HTTPS y HSTS los pone ese proxy.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Sirve los estáticos del admin sin depender del proxy.
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    # Sin esto, con DEBUG=False los errores 500 no aparecen en los logs.
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {'consola': {'class': 'logging.StreamHandler'}},
+        'root': {'handlers': ['consola'], 'level': 'INFO'},
+    }
 LANGUAGE_CODE = 'es-co'

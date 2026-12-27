@@ -2,7 +2,7 @@
 
 Alternativa ligera a Moodle centrada en retos: el profesor publica formularios con fecha de inicio, fecha de fin y duración máxima; cada grupo de estudiantes los resuelve una sola vez y cada reto genera su propio ranking, que se convierte en una nota.
 
-**Stack:** Django + Django REST Framework, PostgreSQL y React + Vite + Tailwind. Despliegue previsto en Oracle Cloud Infrastructure.
+**Stack:** Django + Django REST Framework, PostgreSQL y React + Vite + Tailwind. El backend se despliega en Oracle Cloud Infrastructure y el frontend en Vercel.
 
 **Estado:** en desarrollo. Incluye API autenticada por JWT, gestión de cursos y grupos, actividades, intentos con guardado automático, calificación, publicación independiente de notas y revisión, y exportación. Las reglas funcionales completas están en la wiki.
 
@@ -46,3 +46,4 @@ La especificación vive en la [wiki](https://github.com/HelbertAlexeiv/StudentRa
 - [Requisitos no funcionales](https://github.com/HelbertAlexeiv/StudentRank/wiki/Requisitos-no-funcionales)
 - [Reglas de ranking y nota](https://github.com/HelbertAlexeiv/StudentRank/wiki/Reglas-de-ranking-y-nota)
 - [Modelo de datos](https://github.com/HelbertAlexeiv/StudentRank/wiki/Modelo-de-datos)
+- [Despliegue](https://github.com/HelbertAlexeiv/StudentRank/wiki/Despliegue)

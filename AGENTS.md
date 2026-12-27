@@ -38,6 +38,20 @@ Frontend sin Docker (desde `frontend/`): `npm install`, `npm run dev`, `npm run 
 
 Verificación focalizada: desde `backend/`, `venv\Scripts\python.exe manage.py check` y `venv\Scripts\python.exe manage.py test rankings`.
 
+## Producción
+
+El backend va en OCI y el frontend en Vercel; los pasos están en `StudentRank.wiki/Despliegue.md`.
+
+```
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml exec studentrank-api python manage.py <comando>
+bash deploy/backup.sh                                     # copia de la base (RNF-05)
+```
+
+- `compose.prod.yaml` no publica puertos: un Caddy externo, en la red `edge`, reenvía a `studentrank-api:8000`. Los estáticos de `/admin` los sirve WhiteNoise.
+- `frontend/vercel.json` reenvía `/api` al dominio del backend; si ese dominio cambia, hay que cambiarlo ahí.
+- `main` es la rama de producción.
+
 ## Frontend: estructura y convenciones
 
 - JavaScript, React Router y Tailwind 4 con componentes propios; iconos de `lucide-react`. El alias `@` apunta a `frontend/src`.
@@ -63,7 +77,7 @@ Verificación focalizada: desde `backend/`, `venv\Scripts\python.exe manage.py c
 
 - Backend: Django + Django REST Framework
 - Frontend: React + Vite + Tailwind (responsive; sin app móvil nativa)
-- Despliegue: Oracle Cloud Infrastructure, servido por HTTPS
+- Despliegue: backend en Oracle Cloud Infrastructure y frontend en Vercel, servidos por HTTPS
 - La ruta `/demo` (RF-46/47) funciona solo en el frontend con datos simulados, sin cuenta ni backend; permite cambiar entre vista de profesor y grupo y se reinicia al recargar.
 
 ## Esenciales del dominio

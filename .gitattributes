@@ -1,0 +1,2 @@
+# Los scripts se ejecutan en Linux: sin CRLF aunque se editen en Windows.
+*.sh text eol=lf
