@@ -162,6 +162,54 @@ class SesionApiTests(APITestCase):
         self.assertEqual(desconocido.data, fallido.data)
 
 
+class UsuarioAdminTests(APITestCase):
+    """El /admin/ guarda las contraseñas cifradas (RNF-03) y respeta RF-07."""
+
+    def setUp(self):
+        self.client.force_login(
+            Usuario.objects.create_superuser('docente@example.com', 'Strong-teacher-password-93!')
+        )
+
+    def crear(self, **cambios):
+        return self.client.post('/admin/cuentas/usuario/add/', {
+            'email': 'nuevo@example.com',
+            'rol': Usuario.Rol.GRUPO,
+            'usable_password': 'true',
+            'password1': 'Strong-team-password-93!',
+            'password2': 'Strong-team-password-93!',
+            **cambios,
+        })
+
+    def test_crear_y_cambiar_contrasena_la_guardan_cifrada(self):
+        self.assertEqual(self.crear().status_code, 302)
+        usuario = Usuario.objects.get(email='nuevo@example.com')
+        self.assertTrue(usuario.check_password('Strong-team-password-93!'))
+
+        cambio = self.client.post(f'/admin/cuentas/usuario/{usuario.id}/password/', {
+            'usable_password': 'true',
+            'password1': 'New-strong-password-94!',
+            'password2': 'New-strong-password-94!',
+        })
+
+        self.assertEqual(cambio.status_code, 302)
+        usuario.refresh_from_db()
+        self.assertTrue(usuario.check_password('New-strong-password-94!'))
+
+    def test_el_formulario_de_edicion_no_permite_escribir_la_contrasena(self):
+        usuario = Usuario.objects.get()
+
+        respuesta = self.client.get(f'/admin/cuentas/usuario/{usuario.id}/change/')
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotContains(respuesta, 'name="password"')
+
+    def test_rechaza_un_segundo_profesor_y_un_correo_repetido(self):
+        for cambios in ({'rol': Usuario.Rol.PROFESOR}, {'email': 'DOCENTE@example.com'}):
+            with self.subTest(cambios=cambios):
+                self.assertEqual(self.crear(**cambios).status_code, 200)
+                self.assertEqual(Usuario.objects.count(), 1)
+
+
 class RegistroGrupoApiTests(APITestCase):
     """RF-01: registro de la cuenta del grupo."""
 

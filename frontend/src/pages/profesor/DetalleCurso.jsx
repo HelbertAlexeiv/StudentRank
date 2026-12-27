@@ -166,7 +166,10 @@ function DetalleCurso() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">{curso.semestre}</p>
-          <h1 className="mt-1 font-headline text-headline-lg">{curso.nombre}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="font-headline text-headline-lg">{curso.nombre}</h1>
+            {curso.archivado && <span className="rounded-full bg-surface-container-high px-3 py-1 text-label-sm text-on-surface-variant">Archivado</span>}
+          </div>
           <p className="mt-2 max-w-2xl text-body-md text-on-surface-variant">{curso.descripcion || 'Administra aquí los grupos y actividades de la asignatura.'}</p>
         </div>
         <Boton variante="secundario" onClick={exportar}><ArrowDownToLine className="size-4" /> Exportar notas</Boton>
@@ -174,8 +177,8 @@ function DetalleCurso() {
       <AvisoAccion mensaje={mensaje} error={error} />
       <Tarjeta titulo="Datos del curso">
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={guardarCurso}>
-          <Campo etiqueta="Nombre" required value={formCurso.nombre} onChange={(e) => setFormCurso({ ...formCurso, nombre: e.target.value })} />
-          <Campo etiqueta="Semestre" required value={formCurso.semestre} onChange={(e) => setFormCurso({ ...formCurso, semestre: e.target.value })} />
+          <Campo etiqueta="Nombre" maxLength={100} required value={formCurso.nombre} onChange={(e) => setFormCurso({ ...formCurso, nombre: e.target.value })} />
+          <Campo etiqueta="Semestre" maxLength={20} required value={formCurso.semestre} onChange={(e) => setFormCurso({ ...formCurso, semestre: e.target.value })} />
           <Campo como="select" etiqueta="Color identificador" value={formCurso.color} onChange={(e) => setFormCurso({ ...formCurso, color: e.target.value })}>
             <option value="verde">Verde</option><option value="azul">Azul</option><option value="violeta">Violeta</option><option value="naranja">Naranja</option><option value="rojo">Rojo</option>
           </Campo>
@@ -187,13 +190,13 @@ function DetalleCurso() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="font-mono text-headline-md tracking-widest">{curso.codigo_invitacion}</p>
-            <p className="mt-1 text-body-md text-on-surface-variant">{curso.codigo_activo ? 'Activo' : 'Desactivado'} · {curso.total_grupos} de 15 grupos inscritos</p>
+            <p className="mt-1 text-body-md text-on-surface-variant">{curso.archivado ? 'No admite inscripciones mientras el curso esté archivado' : curso.codigo_activo ? 'Activo' : 'Desactivado'} · {curso.total_grupos} de 15 grupos inscritos</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          {!curso.archivado && <div className="flex flex-wrap gap-2">
             <Boton variante="secundario" onClick={() => navigator.clipboard.writeText(curso.codigo_invitacion).then(() => setMensaje('Código copiado.')).catch(() => setError('No se pudo copiar el código.'))}><Clipboard className="size-4" /> Copiar</Boton>
             <Boton variante="secundario" onClick={() => gestionarCodigo('regenerar')}><RefreshCw className="size-4" /> Regenerar</Boton>
             <Boton variante="secundario" onClick={() => gestionarCodigo(curso.codigo_activo ? 'desactivar' : 'activar')}>{curso.codigo_activo ? 'Desactivar' : 'Activar'}</Boton>
-          </div>
+          </div>}
         </div>
       </Tarjeta>
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -219,7 +222,7 @@ function DetalleCurso() {
             </ul>
           ) : <p className="text-body-md text-on-surface-variant">Todavía no hay grupos inscritos.</p>}
         </Tarjeta>
-        <Tarjeta titulo="Actividades" acciones={<Boton como={Link} to={`/profesor/actividades/nueva?curso=${curso.id}`}><Plus className="size-4" /> Nueva actividad</Boton>}>
+        <Tarjeta titulo="Actividades" acciones={!curso.archivado && <Boton como={Link} to={`/profesor/actividades/nueva?curso=${curso.id}`}><Plus className="size-4" /> Nueva actividad</Boton>}>
           {retos.length ? (
             <ul className="divide-y divide-outline-variant">
               {retos.map((reto) => (
