@@ -1,7 +1,27 @@
+import unicodedata
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+
+
+def normalizar_correo(correo):
+    return correo.strip().lower()
+
+
+def normalizar_nombre(nombres, apellidos):
+    """Clave para saber si dos participantes son la misma persona.
+
+    Ignora mayúsculas, tildes (la ñ se iguala a n) y espacios sobrantes.
+    """
+    def limpiar(texto):
+        descompuesto = unicodedata.normalize('NFKD', texto)
+        sin_tildes = ''.join(c for c in descompuesto if not unicodedata.combining(c))
+        return ' '.join(sin_tildes.casefold().split())
+
+    return f'{limpiar(nombres)}|{limpiar(apellidos)}'
 
 
 class UsuarioManager(BaseUserManager):
@@ -12,11 +32,14 @@ class UsuarioManager(BaseUserManager):
     def _create_user(self, email, password, **extra_fields):
         if not email:
             raise ValueError('El correo es obligatorio.')
-        email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
+
+    def get_by_natural_key(self, username):
+        """El inicio de sesión no distingue mayúsculas en el correo."""
+        return super().get_by_natural_key(normalizar_correo(username))
 
     def create_user(self, email, password=None, **extra_fields):
         extra_fields.setdefault('rol', Usuario.Rol.GRUPO)
@@ -64,6 +87,10 @@ class Usuario(AbstractUser):
     def __str__(self):
         return self.email
 
+    def save(self, *args, **kwargs):
+        self.email = normalizar_correo(self.email)
+        super().save(*args, **kwargs)
+
     @property
     def es_profesor(self):
         return self.rol == self.Rol.PROFESOR
@@ -103,14 +130,36 @@ class Participante(models.Model):
     grupo = models.ForeignKey(Grupo, on_delete=models.CASCADE, related_name='participantes')
     nombres = models.CharField(max_length=100)
     apellidos = models.CharField(max_length=100)
+    # La calcula save(); bulk_create y QuerySet.update la dejarían vacía o vieja.
+    clave = models.TextField(editable=False)
 
     class Meta:
         verbose_name = 'participante'
         verbose_name_plural = 'participantes'
         ordering = ['apellidos', 'nombres']
+        constraints = [
+            # Una persona solo puede estar en un grupo (RF-03). Se comprueba al cerrar
+            # la transacción para poder intercambiar nombres en una misma edición.
+            models.UniqueConstraint(
+                fields=['clave'],
+                name='participante_unico',
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+        ]
 
     def __str__(self):
         return self.nombre_completo
+
+    def clean(self):
+        clave = normalizar_nombre(self.nombres, self.apellidos)
+        if Participante.objects.filter(clave=clave).exclude(pk=self.pk).exists():
+            raise ValidationError('Este participante ya está registrado en un grupo.')
+
+    def save(self, *args, **kwargs):
+        self.clave = normalizar_nombre(self.nombres, self.apellidos)
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = {*kwargs['update_fields'], 'clave'}
+        super().save(*args, **kwargs)
 
     @property
     def nombre_completo(self):

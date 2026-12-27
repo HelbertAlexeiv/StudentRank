@@ -75,3 +75,18 @@
     @apply bg-surface font-body text-body-lg text-on-surface antialiased;
   }
 }
+
+@keyframes aviso-accion-temporal {
+  0%, 88% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.aviso-accion-temporal {
+  animation: aviso-accion-temporal 5s ease forwards;
+}

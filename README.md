@@ -4,25 +4,36 @@ Alternativa ligera a Moodle centrada en retos: el profesor publica formularios c
 
 **Stack:** Django + Django REST Framework, PostgreSQL y React + Vite + Tailwind. Despliegue previsto en Oracle Cloud Infrastructure.
 
-**Estado:** en desarrollo. El backend tiene los modelos pero aún no la API, y el frontend tiene la interfaz base.
+**Estado:** en desarrollo. Incluye API autenticada por JWT, gestión de cursos y grupos, actividades, intentos con guardado automático, calificación, publicación independiente de notas y revisión, y exportación. Las reglas funcionales completas están en la wiki.
 
-## Cómo levantarlo
+## Desarrollo local en Windows (sin Docker)
 
-Requiere Docker.
+Requiere Python, Node.js y una instancia local de PostgreSQL. Crea la base de datos configurada en `.env` y copia `.env.example` como `.env`; completa `DB_*` y genera `SECRET_KEY`.
 
-1. Copia `.env.example` como `.env` y cambia `DB_PASSWORD` y `SECRET_KEY`. Para generar la clave:
+Desde la raíz del proyecto, instala las dependencias y aplica las migraciones:
 
-   ```
-   docker compose run --rm --no-deps backend python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
-   ```
+```powershell
+py -m venv backend\venv
+.\backend\venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+npm install --prefix .\frontend
+.\backend\venv\Scripts\python.exe .\backend\manage.py migrate
+```
 
-2. Levanta los servicios, aplica las migraciones y crea la cuenta del profesor:
+Si todavía no existe una cuenta docente, créala una sola vez:
 
-   ```
-   docker compose up -d --build
-   docker compose exec backend python manage.py migrate
-   docker compose exec backend python manage.py createsuperuser
-   ```
+```powershell
+.\backend\venv\Scripts\python.exe .\backend\manage.py createsuperuser
+```
+
+Inicia el backend en una terminal y el frontend en otra:
+
+```powershell
+.\backend\venv\Scripts\python.exe .\backend\manage.py runserver
+```
+
+```powershell
+npm run dev --prefix .\frontend
+```
 
 El frontend queda en <http://localhost:5173> y el backend en <http://localhost:8000>.
 
