@@ -85,7 +85,7 @@ function DetalleGrupo() {
       <Tarjeta titulo="Datos de la cuenta">
         <form className="space-y-5" onSubmit={guardar}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Nombre del grupo" maxLength={100} requiredvalue={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+            <Campo etiqueta="Nombre del grupo" maxLength={100} required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
             <Campo etiqueta="Correo de acceso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Campo etiqueta="Cambiar contraseña" type="password" minLength={8} ayuda="Déjalo vacío para conservar la contraseña actual." value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
@@ -94,7 +94,7 @@ function DetalleGrupo() {
             {form.participantes.map((persona, indice) => (
               <div key={persona.id ? `id-${persona.id}` : `nuevo-${indice}`} className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]">
                 <Campo etiqueta="Nombres" maxLength={100} required value={persona.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
-                <Campo etiqueta="Apellidos" maxLength={100} requiredvalue={persona.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
+                <Campo etiqueta="Apellidos" maxLength={100} required value={persona.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
                 <button type="button" className="mt-6 rounded p-2 text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => setForm({ ...form, participantes: form.participantes.filter((_, i) => i !== indice) })}><Trash2 className="size-5" /></button>
               </div>
             ))}
