@@ -63,11 +63,12 @@ function DetalleCurso() {
   }, [cursoId])
 
   async function gestionarCodigo(accion) {
+    if (accion === 'regenerar' && !window.confirm('¿Regenerar el código? El actual dejará de funcionar.')) return
     setError('')
     setMensaje('')
     try {
       setCurso(await api.post(`/cursos/${cursoId}/codigo/`, { accion }))
-      setMensaje(accion === 'desactivar' ? 'Código desactivado.' : 'Código actualizado.')
+      setMensaje({ regenerar: 'Código regenerado.', activar: 'Código activado.', desactivar: 'Código desactivado.' }[accion])
     } catch (fallo) {
       setError(fallo.message)
     }

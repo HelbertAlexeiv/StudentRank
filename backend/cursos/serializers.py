@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Curso, InscripcionCurso, MAX_GRUPOS_POR_CURSO
+from .models import Curso, InscripcionCurso
 
 
 class CursoSerializer(serializers.ModelSerializer):
@@ -75,16 +75,4 @@ class InscripcionSerializer(serializers.ModelSerializer):
 
 
 class UnirseCursoSerializer(serializers.Serializer):
-    codigo = serializers.CharField(max_length=8, trim_whitespace=True)
-
-    def validate_codigo(self, value):
-        try:
-            curso = Curso.objects.get(codigo_invitacion__iexact=value, codigo_activo=True, archivado=False)
-        except Curso.DoesNotExist as error:
-            raise serializers.ValidationError('El código no existe o ya no está activo.') from error
-        if not curso.acepta_inscripciones:
-            raise serializers.ValidationError(
-                f'El curso ya alcanzó el máximo de {MAX_GRUPOS_POR_CURSO} grupos.'
-            )
-        self.context['curso'] = curso
-        return value
+    codigo = serializers.CharField(max_length=8)

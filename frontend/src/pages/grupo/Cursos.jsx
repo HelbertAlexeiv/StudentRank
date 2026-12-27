@@ -52,7 +52,7 @@ function Cursos() {
       <AvisoAccion mensaje={mensaje} error={error} />
       <Tarjeta titulo="Unirse a un curso" acciones={<KeyRound className="size-5 text-primary" />}>
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={unirse}>
-          <Campo etiqueta="Código de invitación" ayuda="Solicita el código a tu docente." value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} required maxLength={8} className="flex-1" />
+          <Campo etiqueta="Código de invitación" ayuda="Solicita el código a tu docente." value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\s/g, '').toUpperCase().slice(0, 8))} required className="flex-1" />
           <Boton type="submit" cargando={enviando}>Unirse al curso</Boton>
         </form>
       </Tarjeta>

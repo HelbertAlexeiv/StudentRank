@@ -55,19 +55,21 @@ class UnirseCursoAPIView(APIView):
     def post(self, request):
         serializer = UnirseCursoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        try:
-            curso = Curso.objects.select_for_update().get(
-                codigo_invitacion__iexact=serializer.validated_data['codigo']
-            )
-        except Curso.DoesNotExist as error:
-            raise ValidationError({'codigo': 'El código no existe o ya no está activo.'}) from error
-        if not curso.acepta_inscripciones:
-            raise ValidationError({'codigo': 'El curso no acepta más grupos.'})
-        inscripcion, creada = InscripcionCurso.objects.get_or_create(
-            curso=curso, grupo=request.user.grupo
-        )
-        if not creada:
+        # El bloqueo evita que dos grupos ocupen a la vez el último cupo.
+        curso = Curso.objects.select_for_update().filter(
+            codigo_invitacion__iexact=serializer.validated_data['codigo'],
+            codigo_activo=True,
+            archivado=False,
+        ).first()
+        if curso is None:
+            raise ValidationError({'codigo': 'El código no existe o ya no está activo.'})
+        if curso.inscripciones.filter(grupo=request.user.grupo).exists():
             raise ValidationError({'codigo': 'Tu grupo ya está inscrito en este curso.'})
+        if curso.esta_lleno:
+            raise ValidationError({
+                'codigo': f'El curso ya alcanzó el máximo de {MAX_GRUPOS_POR_CURSO} grupos.'
+            })
+        InscripcionCurso.objects.create(curso=curso, grupo=request.user.grupo)
         return Response(CursoSerializer(curso, context={'request': request}).data, status=201)
 
 

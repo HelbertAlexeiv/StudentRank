@@ -142,7 +142,7 @@ function Cursos() {
                   <p className="mt-1 line-clamp-2 min-h-10 text-body-md text-on-surface-variant">{curso.descripcion || 'Gestiona grupos, actividades y rankings de este curso.'}</p>
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t border-outline-variant pt-4">
                     <div className="rounded bg-surface-container-low p-3"><p className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant"><Users className="size-4" /> Grupos</p><p className="mt-1 font-headline text-title-lg">{curso.total_grupos}<span className="font-body text-label-sm text-on-surface-variant"> / 15</span></p></div>
-                    <div className="rounded bg-surface-container-low p-3"><p className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant"><Check className="size-4" /> Código</p><p className="mt-1 truncate font-mono text-label-lg">{curso.codigo_invitacion}</p></div>
+                    <div className="rounded bg-surface-container-low p-3"><p className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant"><Check className="size-4" /> Código</p><p className={`mt-1 truncate text-label-lg ${curso.codigo_activo ? 'font-mono' : 'text-on-surface-variant'}`}>{curso.codigo_activo ? curso.codigo_invitacion : 'Desactivado'}</p></div>
                   </div>
                   <Boton como={Link} variante="secundario" className="mt-4 w-full" to={`/profesor/cursos/${curso.id}`}>Administrar curso</Boton>
                 </Tarjeta>

@@ -1,7 +1,7 @@
 from rest_framework.test import APITestCase
 
 from cuentas.models import Grupo, Usuario
-from .models import Curso, InscripcionCurso
+from .models import Curso, InscripcionCurso, MAX_GRUPOS_POR_CURSO
 
 
 class CursoGestionApiTests(APITestCase):
@@ -100,6 +100,154 @@ class CursoGestionApiTests(APITestCase):
         self.curso.refresh_from_db()
         self.assertEqual((self.curso.nombre, self.curso.archivado), ('Cálculo', False))
         self.assertEqual(Curso.objects.count(), 1)
+
+
+class CodigoInvitacionApiTests(APITestCase):
+    """RF-09: el profesor regenera o desactiva el código de invitación."""
+
+    def setUp(self):
+        self.docente = Usuario.objects.create_superuser(
+            email='docente-codigo@example.com',
+            password='Strong-teacher-password-93!',
+        )
+        usuario = Usuario.objects.create_user(
+            email='grupo-codigo@example.com',
+            password='Strong-team-password-93!',
+            rol=Usuario.Rol.GRUPO,
+        )
+        self.grupo = Grupo.objects.create(usuario=usuario, nombre='Las Derivadas')
+        self.curso = Curso.objects.create(nombre='Cálculo', semestre='2026-2')
+
+    def gestionar(self, accion, usuario=None):
+        self.client.force_authenticate(usuario or self.docente)
+        return self.client.post(f'/api/cursos/{self.curso.id}/codigo/', {'accion': accion}, format='json')
+
+    def unirse(self, codigo):
+        self.client.force_authenticate(self.grupo.usuario)
+        return self.client.post('/api/cursos/unirse/', {'codigo': codigo}, format='json')
+
+    def test_regenerar_invalida_el_codigo_anterior(self):
+        anterior = self.curso.codigo_invitacion
+
+        respuesta = self.gestionar('regenerar')
+
+        self.assertEqual(respuesta.status_code, 200)
+        nuevo = respuesta.data['codigo_invitacion']
+        self.assertNotEqual(nuevo, anterior)
+        self.assertEqual(self.unirse(anterior).status_code, 400)
+        self.assertEqual(self.unirse(nuevo).status_code, 201)
+
+    def test_regenerar_no_retira_a_los_grupos_inscritos(self):
+        InscripcionCurso.objects.create(curso=self.curso, grupo=self.grupo)
+
+        self.gestionar('regenerar')
+
+        self.assertEqual(self.curso.inscripciones.count(), 1)
+
+    def test_desactivar_cierra_las_inscripciones_hasta_volver_a_activar(self):
+        codigo = self.curso.codigo_invitacion
+
+        respuesta = self.gestionar('desactivar')
+
+        self.assertFalse(respuesta.data['codigo_activo'])
+        self.assertEqual(self.unirse(codigo).status_code, 400)
+
+        respuesta = self.gestionar('activar')
+
+        self.assertEqual(respuesta.data['codigo_invitacion'], codigo)
+        self.assertEqual(self.unirse(codigo).status_code, 201)
+
+    def test_regenerar_un_codigo_desactivado_lo_activa(self):
+        self.gestionar('desactivar')
+
+        respuesta = self.gestionar('regenerar')
+
+        self.assertTrue(respuesta.data['codigo_activo'])
+
+    def test_rechaza_una_accion_desconocida(self):
+        respuesta = self.gestionar('borrar')
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('accion', respuesta.data)
+
+    def test_el_codigo_no_se_puede_elegir_a_mano(self):
+        anterior = self.curso.codigo_invitacion
+        self.client.force_authenticate(self.docente)
+
+        self.client.patch(f'/api/cursos/{self.curso.id}/', {'codigo_invitacion': 'AAAAAAAA'}, format='json')
+
+        self.curso.refresh_from_db()
+        self.assertEqual(self.curso.codigo_invitacion, anterior)
+
+    def test_un_grupo_no_puede_gestionar_ni_ver_el_codigo(self):
+        unido = self.unirse(self.curso.codigo_invitacion)
+        lista = self.client.get('/api/cursos/')
+        detalle = self.client.get(f'/api/cursos/{self.curso.id}/')
+
+        for datos in (unido.data, lista.data[0], detalle.data):
+            self.assertNotIn('codigo_invitacion', datos)
+            self.assertNotIn('codigo_activo', datos)
+        self.assertEqual(self.gestionar('regenerar', self.grupo.usuario).status_code, 403)
+
+
+class UnirseCursoApiTests(APITestCase):
+    """RF-10: un grupo se une a un curso ingresando el código."""
+
+    def setUp(self):
+        self.grupo = self.crear_grupo('Los Vectores')
+        self.curso = Curso.objects.create(nombre='Cálculo', semestre='2026-2')
+        self.client.force_authenticate(self.grupo.usuario)
+
+    def crear_grupo(self, nombre):
+        usuario = Usuario.objects.create_user(
+            email=f'{nombre.replace(" ", "").lower()}@example.com',
+            password='Strong-team-password-93!',
+            rol=Usuario.Rol.GRUPO,
+        )
+        return Grupo.objects.create(usuario=usuario, nombre=nombre)
+
+    def unirse(self, codigo):
+        return self.client.post('/api/cursos/unirse/', {'codigo': codigo}, format='json')
+
+    def test_se_une_con_el_codigo_y_el_curso_aparece_en_su_lista(self):
+        respuesta = self.unirse(f'  {self.curso.codigo_invitacion.lower()} ')
+
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.data['id'], self.curso.id)
+        self.assertEqual([curso['id'] for curso in self.client.get('/api/cursos/').data], [self.curso.id])
+
+    def test_rechaza_un_codigo_vacio_o_que_no_existe(self):
+        # Los códigos generados nunca llevan ceros.
+        for codigo in ('', '00000000'):
+            with self.subTest(codigo=codigo):
+                respuesta = self.unirse(codigo)
+
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertIn('codigo', respuesta.data)
+
+    def test_no_se_inscribe_dos_veces_y_lo_explica_aunque_el_curso_este_lleno(self):
+        self.unirse(self.curso.codigo_invitacion)
+        for numero in range(MAX_GRUPOS_POR_CURSO - 1):
+            InscripcionCurso.objects.create(curso=self.curso, grupo=self.crear_grupo(f'Equipo {numero}'))
+
+        respuesta = self.unirse(self.curso.codigo_invitacion)
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('ya está inscrito', str(respuesta.data))
+        self.assertEqual(self.curso.inscripciones.count(), MAX_GRUPOS_POR_CURSO)
+
+    def test_solo_un_grupo_con_sesion_puede_unirse(self):
+        docente = Usuario.objects.create_superuser(
+            email='docente-unirse@example.com',
+            password='Strong-teacher-password-93!',
+        )
+        self.client.force_authenticate(docente)
+        self.assertEqual(self.unirse(self.curso.codigo_invitacion).status_code, 403)
+
+        self.client.force_authenticate(None)
+        self.assertEqual(self.unirse(self.curso.codigo_invitacion).status_code, 401)
+
+        self.assertEqual(self.curso.inscripciones.count(), 0)
 
 
 class CursoUnicidadApiTests(APITestCase):
