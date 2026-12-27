@@ -100,7 +100,7 @@ class InscripcionesCursoAPIView(APIView):
         curso = get_object_or_404(Curso.objects.select_for_update(), id=curso_id)
         if curso.archivado:
             raise ValidationError({'detail': 'No puedes inscribir grupos en un curso archivado.'})
-        if curso.inscripciones.count() >= MAX_GRUPOS_POR_CURSO:
+        if curso.esta_lleno:
             raise ValidationError({'detail': f'Un curso admite máximo {MAX_GRUPOS_POR_CURSO} grupos.'})
         grupo = get_object_or_404(Grupo, id=request.data.get('grupo'))
         try:

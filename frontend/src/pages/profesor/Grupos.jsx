@@ -23,6 +23,8 @@ function Grupos() {
 
   const cursosActivos = useMemo(() => cursos.filter((curso) => !curso.archivado), [cursos])
   const cursoSeleccionado = cursosActivos.find((curso) => String(curso.id) === cursoId)
+  // El código desactivado solo frena a los grupos; el profesor puede seguir inscribiendo.
+  const cursoLleno = cursoSeleccionado?.total_grupos >= 15
   const gruposInscritos = cursoSeleccionado
     ? grupos.filter((grupo) => cursoSeleccionado.grupos.some((item) => item.id === grupo.id))
     : grupos
@@ -50,8 +52,8 @@ function Grupos() {
 
   async function crear(evento) {
     evento.preventDefault()
-    if (cursoSeleccionado && !cursoSeleccionado.acepta_inscripciones) {
-      setError('El curso no acepta más grupos. Selecciona “Todos los grupos” para crear la cuenta sin inscribirla.')
+    if (cursoLleno) {
+      setError('El curso ya tiene 15 grupos. Selecciona “Todos los grupos” para crear la cuenta sin inscribirla.')
       return
     }
     setGuardando(true)
@@ -127,7 +129,7 @@ function Grupos() {
           {cursoSeleccionado && (
             <Boton
               onClick={() => { setInscribirAbierto(!inscribirAbierto); setError('') }}
-              disabled={!gruposDisponibles.length || !cursoSeleccionado.acepta_inscripciones}
+              disabled={!gruposDisponibles.length || cursoLleno}
             >
               {inscribirAbierto ? <X className="size-4" /> : <Plus className="size-4" />}
               {inscribirAbierto ? 'Cerrar' : 'Inscribir existente'}
@@ -161,7 +163,7 @@ function Grupos() {
           titulo={cursoSeleccionado ? `Crear e inscribir en ${cursoSeleccionado.nombre}` : 'Crear cuenta de grupo'}
           acciones={<UserRoundPlus className="size-5 text-primary" />}
         >
-          {cursoSeleccionado && !cursoSeleccionado.acepta_inscripciones && <p role="alert" className="mb-4 rounded bg-error-container p-3 text-body-md text-on-error-container">Este curso ya no acepta inscripciones. Cambia a “Todos los grupos” para crear una cuenta sin asociarla.</p>}
+          {cursoLleno && <p role="alert" className="mb-4 rounded bg-error-container p-3 text-body-md text-on-error-container">Este curso ya tiene 15 grupos. Cambia a “Todos los grupos” para crear una cuenta sin asociarla.</p>}
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={crear}>
             <Campo etiqueta="Nombre del grupo" maxLength={100} required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
             <Campo etiqueta="Correo de acceso" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -171,7 +173,7 @@ function Grupos() {
             <Campo etiqueta="Apellidos" maxLength={100} required value={form.apellidos} onChange={(e) => setForm({ ...form, apellidos: e.target.value })} />
             <div className="flex justify-end gap-2 sm:col-span-2">
               <Boton variante="secundario" onClick={() => setCrearAbierto(false)}>Cancelar</Boton>
-              <Boton type="submit" cargando={guardando} disabled={Boolean(cursoSeleccionado && !cursoSeleccionado.acepta_inscripciones)}>Crear grupo</Boton>
+              <Boton type="submit" cargando={guardando} disabled={cursoLleno}>Crear grupo</Boton>
             </div>
           </form>
         </Tarjeta>
@@ -184,7 +186,7 @@ function Grupos() {
               <option value="">Selecciona un grupo</option>
               {gruposDisponibles.map((grupo) => <option key={grupo.id} value={grupo.id}>{grupo.nombre} · {grupo.email}</option>)}
             </Campo>
-            <Boton type="submit" disabled={!grupoIdInscribir || !cursoSeleccionado.acepta_inscripciones}><Plus className="size-4" /> Inscribir en este curso</Boton>
+            <Boton type="submit" disabled={!grupoIdInscribir || cursoLleno}><Plus className="size-4" /> Inscribir en este curso</Boton>
           </form>
         </Tarjeta>
       )}

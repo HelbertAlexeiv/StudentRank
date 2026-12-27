@@ -225,7 +225,7 @@ class GrupoAdminSerializer(ParticipanteUnicoMixin, serializers.Serializer):
             curso = Curso.objects.select_for_update().get(pk=curso.pk)
             if curso.archivado:
                 raise serializers.ValidationError({'curso': 'No puedes inscribir grupos en un curso archivado.'})
-            if curso.inscripciones.count() >= MAX_GRUPOS_POR_CURSO:
+            if curso.esta_lleno:
                 raise serializers.ValidationError({
                     'curso': f'Un curso admite máximo {MAX_GRUPOS_POR_CURSO} grupos.'
                 })

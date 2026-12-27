@@ -191,7 +191,7 @@ function DetalleCurso() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="font-mono text-headline-md tracking-widest">{curso.codigo_invitacion}</p>
-            <p className="mt-1 text-body-md text-on-surface-variant">{curso.archivado ? 'No admite inscripciones mientras el curso esté archivado' : curso.codigo_activo ? 'Activo' : 'Desactivado'} · {curso.total_grupos} de 15 grupos inscritos</p>
+            <p className="mt-1 text-body-md text-on-surface-variant">{curso.archivado ? 'No admite inscripciones mientras el curso esté archivado' : !curso.codigo_activo ? 'Desactivado' : curso.total_grupos >= 15 ? 'Curso lleno: el código no admite más grupos' : 'Activo'} ·{curso.total_grupos} de 15 grupos inscritos</p>
           </div>
           {!curso.archivado && <div className="flex flex-wrap gap-2">
             <Boton variante="secundario" onClick={() => navigator.clipboard.writeText(curso.codigo_invitacion).then(() => setMensaje('Código copiado.')).catch(() => setError('No se pudo copiar el código.'))}><Clipboard className="size-4" /> Copiar</Boton>
