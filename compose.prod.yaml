@@ -1,0 +1,66 @@
+# Producción: PostgreSQL + Django con gunicorn. No publica puertos: el proxy del
+# servidor (Caddy, en la red externa "edge") llega a studentrank-api:8000.
+# El frontend se despliega aparte, en Vercel.
+#   docker compose -f compose.prod.yaml up -d --build
+
+name: studentrank-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Los nombres llevan prefijo porque "edge" se comparte con otros proyectos.
+services:
+  studentrank-db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Define DB_NAME en .env}
+      POSTGRES_USER: ${DB_USER:?Define DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      TZ: America/Bogota
+      PGTZ: America/Bogota
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - interna
+    logging: *logging
+
+  studentrank-api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Fijo, para que un .env copiado de desarrollo no active el modo depuración.
+      DEBUG: "False"
+      DB_HOST: studentrank-db
+      DB_PORT: "5432"
+    command:
+      - sh
+      - -c
+      - >
+        python manage.py collectstatic --noinput &&
+        exec gunicorn backend.wsgi:application
+        --bind 0.0.0.0:8000 --workers 3 --threads 4 --access-logfile - --no-control-socket
+    depends_on:
+      studentrank-db:
+        condition: service_healthy
+    networks:
+      - interna
+      - edge
+    logging: *logging
+
+volumes:
+  postgres_data:
+
+networks:
+  interna:
+  edge:
+    external: true
