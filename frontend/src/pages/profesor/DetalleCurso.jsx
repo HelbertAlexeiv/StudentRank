@@ -126,6 +126,7 @@ function DetalleCurso() {
   }
 
   async function retirar(grupo) {
+    if (!window.confirm(`¿Retirar a ${grupo.nombre} de ${curso.nombre}?`)) return
     setError('')
     setMensaje('')
     try {

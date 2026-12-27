@@ -51,7 +51,8 @@ function DetalleGrupo() {
       if (form.password) payload.password = form.password
       const actualizado = await api.patch(`/grupos/${grupoId}/`, payload)
       setGrupo(actualizado)
-      setForm({ ...form, password: '' })
+      // Los participantes nuevos ya traen id; sin él, el siguiente guardado los crearía de nuevo.
+      setForm({ nombre: actualizado.nombre, email: actualizado.email, password: '', participantes: actualizado.participantes })
       setMensaje('Los cambios del grupo se guardaron correctamente.')
     } catch (fallo) {
       setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
@@ -84,16 +85,16 @@ function DetalleGrupo() {
       <Tarjeta titulo="Datos de la cuenta">
         <form className="space-y-5" onSubmit={guardar}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Nombre del grupo" required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+            <Campo etiqueta="Nombre del grupo" maxLength={100} requiredvalue={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
             <Campo etiqueta="Correo de acceso" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Campo etiqueta="Cambiar contraseña" type="password" minLength={8} ayuda="Déjalo vacío para conservar la contraseña actual." value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
           <div className="space-y-3">
             <div className="flex items-center justify-between"><h2 className="font-headline text-title-lg">Participantes</h2><Boton variante="secundario" onClick={() => setForm({ ...form, participantes: [...form.participantes, { nombres: '', apellidos: '' }] })}><Plus className="size-4" /> Agregar</Boton></div>
             {form.participantes.map((persona, indice) => (
-              <div key={persona.id || indice} className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]">
-                <Campo etiqueta="Nombres" required value={persona.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
-                <Campo etiqueta="Apellidos" required value={persona.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
+              <div key={persona.id ? `id-${persona.id}` : `nuevo-${indice}`} className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]">
+                <Campo etiqueta="Nombres" maxLength={100} required value={persona.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
+                <Campo etiqueta="Apellidos" maxLength={100} requiredvalue={persona.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
                 <button type="button" className="mt-6 rounded p-2 text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => setForm({ ...form, participantes: form.participantes.filter((_, i) => i !== indice) })}><Trash2 className="size-5" /></button>
               </div>
             ))}

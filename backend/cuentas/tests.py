@@ -1,14 +1,18 @@
 import re
 
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core import mail
 from django.db import IntegrityError, connection, transaction
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APITestCase, APITransactionTestCase
 
 from .models import Grupo, Participante, Usuario
 from cursos.models import Curso, InscripcionCurso
+from intentos.models import Intento
+from retos.models import Reto, RetoCurso
 
 
 class AutenticacionApiTests(APITestCase):
@@ -386,6 +390,128 @@ class GruposAdminApiTests(APITestCase):
 
         self.assertEqual(respuesta.status_code, 400)
         self.assertIn('No repitas participantes', str(respuesta.data))
+
+
+class GruposGestionApiTests(APITestCase):
+    """RF-12: el profesor consulta, edita, elimina y retira grupos."""
+
+    def setUp(self):
+        self.docente = Usuario.objects.create_superuser(
+            email='docente-gestion-grupos@example.com',
+            password='Strong-teacher-password-93!',
+        )
+        self.usuario_grupo = Usuario.objects.create_user(
+            email='grupo-gestion@example.com',
+            password='Strong-group-password-93!',
+        )
+        self.grupo = Grupo.objects.create(usuario=self.usuario_grupo, nombre='Equipo Azul')
+        self.ana = self.grupo.participantes.create(nombres='Ana', apellidos='Pérez')
+        self.luis = self.grupo.participantes.create(nombres='Luis', apellidos='Díaz')
+        self.curso = Curso.objects.create(nombre='Cálculo', semestre='2026-2')
+        InscripcionCurso.objects.create(curso=self.curso, grupo=self.grupo)
+        self.url = f'/api/grupos/{self.grupo.id}/'
+        self.url_retirar = f'/api/cursos/{self.curso.id}/grupos/{self.grupo.id}/'
+        self.client.force_authenticate(self.docente)
+
+    def registrar_intento(self):
+        ahora = timezone.now()
+        reto = Reto.objects.create(
+            titulo='Reto',
+            fecha_inicio=ahora,
+            fecha_fin=ahora + timedelta(hours=1),
+            duracion_maxima=timedelta(minutes=30),
+            puntaje_total=10,
+        )
+        asignacion = RetoCurso.objects.create(reto=reto, curso=self.curso)
+        Intento.objects.create(reto_curso=asignacion, grupo=self.grupo)
+
+    def entrar(self, email, password):
+        self.client.force_authenticate(None)
+        return self.client.post('/api/auth/login/', {'email': email, 'password': password}, format='json')
+
+    def test_consulta_un_grupo(self):
+        respuesta = self.client.get(self.url)
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['nombre'], 'Equipo Azul')
+        self.assertEqual(respuesta.data['email'], 'grupo-gestion@example.com')
+        self.assertEqual(len(respuesta.data['participantes']), 2)
+
+    def test_edita_el_nombre_y_los_participantes(self):
+        respuesta = self.client.patch(self.url, {
+            'nombre': 'Equipo Rojo',
+            'participantes': [
+                {'id': self.ana.id, 'nombres': 'Ana María', 'apellidos': 'Pérez'},
+                {'nombres': 'Marta', 'apellidos': 'Ruiz'},
+            ],
+        }, format='json')
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.grupo.refresh_from_db()
+        self.assertEqual(self.grupo.nombre, 'Equipo Rojo')
+        self.assertEqual(
+            sorted(p.nombre_completo for p in self.grupo.participantes.all()),
+            ['Ana María Pérez', 'Marta Ruiz'],
+        )
+        self.assertTrue(self.grupo.participantes.filter(id=self.ana.id).exists())
+        self.assertTrue(all(p['id'] for p in respuesta.data['participantes']))
+
+    def test_cambia_el_correo_y_la_contrasena_de_la_cuenta(self):
+        respuesta = self.client.patch(self.url, {
+            'email': 'nuevo-correo@example.com',
+            'password': 'Brand-new-password-94!',
+        }, format='json')
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(self.entrar('nuevo-correo@example.com', 'Brand-new-password-94!').status_code, 200)
+
+    def test_la_contrasena_del_grupo_nuevo_es_obligatoria_y_le_sirve_para_entrar(self):
+        datos = {
+            'nombre': 'Equipo Verde',
+            'email': 'verde@example.com',
+            'participantes': [{'nombres': 'Marta', 'apellidos': 'Ruiz'}],
+        }
+
+        sin_contrasena = self.client.post('/api/grupos/', datos, format='json')
+        creado = self.client.post(
+            '/api/grupos/', {**datos, 'password': 'Strong-new-group-password-93!'}, format='json'
+        )
+
+        self.assertEqual(sin_contrasena.status_code, 400)
+        self.assertIn('password', sin_contrasena.data)
+        self.assertEqual(creado.status_code, 201)
+        self.assertEqual(self.entrar('verde@example.com', 'Strong-new-group-password-93!').status_code, 200)
+
+    def test_retira_un_grupo_del_curso_sin_borrar_su_cuenta(self):
+        respuesta = self.client.delete(self.url_retirar)
+
+        self.assertEqual(respuesta.status_code, 204)
+        self.assertFalse(self.curso.inscripciones.exists())
+        self.assertTrue(Grupo.objects.filter(id=self.grupo.id).exists())
+
+    def test_con_intentos_no_se_puede_retirar_ni_eliminar(self):
+        self.registrar_intento()
+
+        for url in (self.url_retirar, self.url):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.delete(url).status_code, 400)
+
+        self.assertTrue(self.curso.inscripciones.exists())
+        self.assertTrue(Usuario.objects.filter(id=self.usuario_grupo.id).exists())
+
+    def test_un_grupo_no_puede_administrar_grupos(self):
+        self.client.force_authenticate(self.usuario_grupo)
+
+        respuestas = [
+            self.client.get('/api/grupos/'),
+            self.client.post('/api/grupos/', {}, format='json'),
+            self.client.get(self.url),
+            self.client.patch(self.url, {'nombre': 'Otro'}, format='json'),
+            self.client.delete(self.url),
+            self.client.delete(self.url_retirar),
+        ]
+
+        self.assertEqual({respuesta.status_code for respuesta in respuestas}, {403})
 
 
 class ParticipanteUnicoApiTests(APITestCase):
