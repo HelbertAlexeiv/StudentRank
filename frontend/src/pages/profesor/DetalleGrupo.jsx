@@ -55,7 +55,7 @@ function DetalleGrupo() {
       setForm({ nombre: actualizado.nombre, email: actualizado.email, password: '', participantes: actualizado.participantes })
       setMensaje('Los cambios del grupo se guardaron correctamente.')
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }
@@ -95,7 +95,7 @@ function DetalleGrupo() {
               <div key={persona.id ? `id-${persona.id}` : `nuevo-${indice}`} className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]">
                 <Campo etiqueta="Nombres" maxLength={100} required value={persona.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
                 <Campo etiqueta="Apellidos" maxLength={100} required value={persona.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
-                <button type="button" className="mt-6 rounded p-2 text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => setForm({ ...form, participantes: form.participantes.filter((_, i) => i !== indice) })}><Trash2 className="size-5" /></button>
+                {form.participantes.length > 1 && <button type="button" className="mt-6 flex size-10 items-center justify-center rounded text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => setForm({ ...form, participantes: form.participantes.filter((_, i) => i !== indice) })}><Trash2 className="size-5" /></button>}
               </div>
             ))}
           </div>

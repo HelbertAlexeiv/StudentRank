@@ -76,7 +76,7 @@ function Cursos() {
       setFormularioAbierto(false)
       setMensaje(`Se creó el curso ${curso.nombre}.`)
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }

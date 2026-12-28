@@ -5,6 +5,7 @@ from .views import (
     EnviarIntentoAPIView,
     IniciarIntentoAPIView,
     IntentoDetalleAPIView,
+    ReabrirIntentoAPIView,
     ReiniciarIntentoAPIView,
 )
 
@@ -14,4 +15,5 @@ urlpatterns = [
     path('intentos/<int:intento_id>/enviar/', EnviarIntentoAPIView.as_view(), name='intento-enviar'),
     path('intentos/<int:intento_id>/respuestas/<int:respuesta_id>/calificar/', CalificarRespuestaAPIView.as_view(), name='respuesta-calificar'),
     path('intentos/<int:intento_id>/reiniciar/', ReiniciarIntentoAPIView.as_view(), name='intento-reiniciar'),
+    path('intentos/<int:intento_id>/reabrir/', ReabrirIntentoAPIView.as_view(), name='intento-reabrir'),
 ]

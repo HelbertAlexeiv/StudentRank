@@ -21,6 +21,7 @@ function Envios() {
   const [cargandoIntentos, setCargandoIntentos] = useState(true)
   const [guardando, setGuardando] = useState(null)
   const [reiniciando, setReiniciando] = useState(null)
+  const [reabriendo, setReabriendo] = useState(null)
   const [publicandoRevision, setPublicandoRevision] = useState(false)
   const [publicandoNotas, setPublicandoNotas] = useState(false)
   const [error, setError] = useState('')
@@ -29,6 +30,14 @@ function Envios() {
   const cursoId = search.get('curso') || ''
   const enviosPendientes = envios.filter((intento) => intento.enviado_en && intento.puntaje === null).length
   const actividadCerrada = reto?.fecha_fin && new Date(reto.fecha_fin) <= new Date()
+  const actividadAbierta = Boolean(
+    reto?.publicado
+    && reto.fecha_inicio
+    && reto.fecha_fin
+    && new Date(reto.fecha_inicio) <= new Date()
+    && new Date(reto.fecha_fin) > new Date(),
+  )
+  const puedeReabrirIntentos = actividadAbierta && !rankingPublicado && !revisionPublicada
 
   useEffect(() => {
     let activo = true
@@ -159,6 +168,28 @@ function Envios() {
     }
   }
 
+  async function reabrirIntento(intento) {
+    if (!window.confirm(`Se conservarán las respuestas de ${intento.grupo_nombre}, pero se borrarán las calificaciones y comentarios. El grupo tendrá un nuevo tiempo para completar el formulario, sin afectar a los demás. ¿Reabrir?`)) return
+    setReabriendo(intento.id)
+    setError('')
+    setMensaje('')
+    let reaperturaRealizada = false
+    try {
+      await api.post(`/intentos/${intento.id}/reabrir/`, {})
+      reaperturaRealizada = true
+      const datos = await api.get(`/retos/${retoId}/envios/?curso=${cursoId}`)
+      setEnvios(datos.intentos)
+      setAvance({ total_grupos: datos.total_grupos, calificados: datos.calificados })
+      setMensaje(`Se habilitó nuevamente el formulario para ${intento.grupo_nombre}. El grupo debe actualizar la pantalla de la actividad.`)
+    } catch (fallo) {
+      setError(reaperturaRealizada
+        ? `El formulario se habilitó, pero no se pudo actualizar la lista: ${fallo.message}`
+        : fallo.message)
+    } finally {
+      setReabriendo(null)
+    }
+  }
+
   if (cargando) return <p className="py-12 text-center text-on-surface-variant">Cargando envíos…</p>
 
   return (
@@ -216,14 +247,20 @@ function Envios() {
         <div className="space-y-4">
           {envios.map((intento) => (
             !intento.enviado_en ? (
-              <Tarjeta key={intento.id} titulo={intento.grupo_nombre} acciones={<span className="text-label-sm text-on-surface-variant">Intento sin enviar</span>}>
+              <Tarjeta key={intento.id} titulo={intento.grupo_nombre} acciones={<span className="text-label-sm text-on-surface-variant">{intento.reabierto_en ? 'Formulario reabierto' : 'Intento sin enviar'}</span>}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-body-md text-on-surface-variant">Iniciado {new Date(intento.iniciado_en).toLocaleString('es-CO')}. Si el grupo salió por error, puedes borrar el borrador para que empiece un intento nuevo.</p>
+                  <p className="text-body-md text-on-surface-variant">{intento.reabierto_en ? `Se reabrió el ${new Date(intento.reabierto_en).toLocaleString('es-CO')}. Las respuestas guardadas se conservaron.` : `Iniciado ${new Date(intento.iniciado_en).toLocaleString('es-CO')}. Si el grupo salió por error, puedes borrar el borrador para que empiece un intento nuevo.`}</p>
                   <Boton variante="peligro" cargando={reiniciando === intento.id} onClick={() => reiniciarIntento(intento)}>Reiniciar intento</Boton>
                 </div>
               </Tarjeta>
             ) : (
             <Tarjeta key={intento.id} titulo={intento.grupo_nombre} acciones={<span className="text-label-sm text-on-surface-variant">{intento.enviado_en ? new Date(intento.enviado_en).toLocaleString('es-CO') : 'En progreso'}</span>}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-body-md text-on-surface-variant">El formulario está enviado. Puedes habilitarlo solo para este grupo si necesita corregir un error.</p>
+                {puedeReabrirIntentos
+                  ? <Boton variante="secundario" cargando={reabriendo === intento.id} onClick={() => reabrirIntento(intento)}>Reabrir formulario</Boton>
+                  : <span className="text-label-sm text-on-surface-variant">{rankingPublicado ? 'No se puede reabrir después de publicar el ranking.' : revisionPublicada ? 'Oculta primero la revisión para reabrir.' : 'Solo se puede reabrir mientras la actividad está abierta.'}</span>}
+              </div>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded bg-surface-container-low p-3">
                 <span className="text-body-md">Puntaje total</span>
                 <span className="font-headline text-title-lg">{intento.puntaje === null ? 'Pendiente de calificación' : `${intento.puntaje} / ${reto.puntaje_total}`}</span>

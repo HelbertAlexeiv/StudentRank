@@ -43,7 +43,7 @@ function Perfil() {
       actualizarUsuario(usuario)
       setMensaje('Los datos del grupo se guardaron correctamente.')
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }
@@ -57,15 +57,15 @@ function Perfil() {
       {grupo && <Tarjeta titulo="Perfil del grupo" acciones={<Users className="size-5 text-primary" />}>
         <form className="space-y-5" onSubmit={guardar}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="Nombre del grupo" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <Campo etiqueta="Nombre del grupo" maxLength={100} required value={nombre} onChange={(e) => setNombre(e.target.value)} />
             <Campo etiqueta="Correo de acceso" type="email" value={grupo.email} disabled ayuda="Para cambiar el correo, solicita ayuda a tu docente." />
           </div>
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3"><h2 className="font-headline text-title-lg">Participantes</h2><Boton variante="secundario" onClick={() => setParticipantes([...participantes, { nombres: '', apellidos: '' }])}><Plus className="size-4" /> Agregar</Boton></div>
             {participantes.map((persona, indice) => (
               <div key={persona.id || indice} className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]">
-                <Campo etiqueta="Nombres" required value={persona.nombres} onChange={(e) => setParticipantes(participantes.map((item, i) => i === indice ? { ...item, nombres: e.target.value } : item))} />
-                <Campo etiqueta="Apellidos" required value={persona.apellidos} onChange={(e) => setParticipantes(participantes.map((item, i) => i === indice ? { ...item, apellidos: e.target.value } : item))} />
+                <Campo etiqueta="Nombres" maxLength={100} required value={persona.nombres} onChange={(e) => setParticipantes(participantes.map((item, i) => i === indice ? { ...item, nombres: e.target.value } : item))} />
+                <Campo etiqueta="Apellidos" maxLength={100} required value={persona.apellidos} onChange={(e) => setParticipantes(participantes.map((item, i) => i === indice ? { ...item, apellidos: e.target.value } : item))} />
                 {participantes.length > 1 && <button type="button" className="mt-6 rounded p-2 text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => setParticipantes(participantes.filter((_, i) => i !== indice))}><Trash2 className="size-5" /></button>}
               </div>
             ))}

@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import DecimalValidator
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -107,6 +109,12 @@ def guardar_respuesta(intento, pregunta_id, datos_elementos):
                     raise ValidationError({'valor_numerico': 'Ingresa un número válido.'}) from error
                 if not numero.is_finite():
                     raise ValidationError({'valor_numerico': 'Ingresa un número válido.'})
+                try:
+                    DecimalValidator(max_digits=20, decimal_places=6)(numero)
+                except DjangoValidationError as error:
+                    raise ValidationError({
+                        'valor_numerico': 'Usa hasta 14 dígitos enteros y 6 decimales.'
+                    }) from error
         if campo.tipo == CampoRespuesta.Tipo.ABIERTA and not isinstance(datos.get('texto', ''), str):
             raise ValidationError({'texto': 'La respuesta abierta debe ser texto.'})
         opciones_ids = datos.get('opciones', [])
@@ -123,7 +131,7 @@ def guardar_respuesta(intento, pregunta_id, datos_elementos):
         elemento, _ = RespuestaElemento.objects.get_or_create(respuesta=respuesta, campo=campo)
         if campo.tipo == CampoRespuesta.Tipo.NUMERICA:
             valor_numerico = datos.get('valor_numerico')
-            elemento.valor_numerico = None if valor_numerico in (None, '') else valor_numerico
+            elemento.valor_numerico = None if valor_numerico in (None, '') else Decimal(str(valor_numerico))
         elif campo.tipo == CampoRespuesta.Tipo.ABIERTA:
             elemento.texto = datos.get('texto', '')
         else:

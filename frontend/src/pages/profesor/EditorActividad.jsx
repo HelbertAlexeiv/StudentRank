@@ -166,7 +166,7 @@ function EditorActividad() {
         state: { mensaje: retoId ? 'Los cambios de la actividad se guardaron.' : 'La actividad se creó correctamente.' },
       })
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }
@@ -211,7 +211,7 @@ function EditorActividad() {
                 <div className="space-y-4">
                   <Campo como="textarea" etiqueta="Enunciado" required rows={3} value={pregunta.enunciado} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'enunciado', e.target.value)} />
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Campo etiqueta="Puntaje de la pregunta" type="number" min="0" step="0.01" required value={pregunta.puntaje} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'puntaje', e.target.value)} />
+                    <Campo etiqueta="Puntaje de la pregunta" type="number" min="0" max="100" step="0.01" required value={pregunta.puntaje} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'puntaje', e.target.value)} />
                     <Campo como="select" etiqueta="Tipo de respuesta" value={pregunta.tipo} disabled={bloqueado} onChange={(e) => cambiarTipo(indice, e.target.value)}>
                       <option value="NUMERICA">Numérica con tolerancia</option>
                       <option value="SELECCION_UNICA">Selección única</option>
@@ -221,8 +221,8 @@ function EditorActividad() {
                   </div>
                   {pregunta.tipo === 'NUMERICA' && (
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Campo etiqueta="Respuesta numérica correcta" type="number" step="any" required value={pregunta.respuesta_numerica} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'respuesta_numerica', e.target.value)} />
-                      <Campo etiqueta="Tolerancia" type="number" min="0" step="any" value={pregunta.tolerancia} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'tolerancia', e.target.value)} />
+                      <Campo etiqueta="Respuesta numérica correcta" type="number" min="-99999999999999.999999" max="99999999999999.999999" step="0.000001" required value={pregunta.respuesta_numerica} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'respuesta_numerica', e.target.value)} />
+                      <Campo etiqueta="Tolerancia" type="number" min="0" max="99999999999999.999999" step="0.000001" value={pregunta.tolerancia} disabled={bloqueado} onChange={(e) => actualizarPregunta(indice, 'tolerancia', e.target.value)} />
                     </div>
                   )}
                   {pregunta.tipo.includes('SELECCION') && (
@@ -235,7 +235,7 @@ function EditorActividad() {
                               actualizarPregunta(indice, 'opciones', pregunta.opciones.map((item, i) => ({ ...item, es_correcta: i === opcionIndice })))
                             } else actualizarOpcion(indice, opcionIndice, 'es_correcta', e.target.checked)
                           }} aria-label="Marcar respuesta correcta" />
-                          <input className="min-h-10 flex-1 rounded border border-outline bg-surface-container-lowest px-3" placeholder={`Opción ${opcionIndice + 1}`} value={opcion.texto} disabled={bloqueado} onChange={(e) => actualizarOpcion(indice, opcionIndice, 'texto', e.target.value)} required />
+                          <input className="min-h-10 min-w-0 flex-1 rounded border border-outline bg-surface-container-lowest px-3 text-body-lg focus-visible:outline-2 focus-visible:outline-primary" maxLength={500} placeholder={`Opción ${opcionIndice + 1}`} value={opcion.texto} disabled={bloqueado} onChange={(e) => actualizarOpcion(indice, opcionIndice, 'texto', e.target.value)} required />
                           {!bloqueado && pregunta.opciones.length > 2 && <button type="button" className="text-error" aria-label="Quitar opción" onClick={() => actualizarPregunta(indice, 'opciones', pregunta.opciones.filter((_, i) => i !== opcionIndice))}><Trash2 className="size-4" /></button>}
                         </div>
                       ))}
@@ -271,8 +271,8 @@ function EditorActividad() {
               </div>
               {!cursos.length && <p className="text-body-md text-on-surface-variant">Crea un curso antes de asignar actividades.</p>}
               <label className="mt-4 flex items-start gap-2 border-t border-outline-variant pt-4 text-body-md">
-                <input type="checkbox" checked={datos.publicado} onChange={(e) => actualizar('publicado', e.target.checked)} />
-                <span><span className="block font-medium">Visible para los estudiantes</span><span className="text-label-sm text-on-surface-variant">Puedes ocultar y volver a habilitar la actividad sin borrar intentos.</span></span>
+                <input type="checkbox" checked={datos.publicado} disabled={bloqueado && datos.publicado} onChange={(e) => actualizar('publicado', e.target.checked)} />
+                <span><span className="block font-medium">Visible para los estudiantes</span><span className="text-label-sm text-on-surface-variant">{bloqueado && datos.publicado ? 'No se puede ocultar después de que un grupo inicia el reto.' : 'Puedes ocultar y volver a habilitar la actividad mientras ningún grupo la haya iniciado.'}</span></span>
               </label>
             </Tarjeta>
             {bloqueado && (

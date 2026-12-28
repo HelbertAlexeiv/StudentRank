@@ -1,12 +1,16 @@
 from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
+from django.db import close_old_connections
 from django.utils import timezone
-from rest_framework.test import APITestCase
+from django.test import TransactionTestCase
+from rest_framework.test import APIClient, APITestCase
 
 from cuentas.models import Grupo, Participante, Usuario
 from cursos.models import Curso, InscripcionCurso
 from retos.models import CampoRespuesta, Pregunta, Reto, RetoCurso
-from .models import Intento
+from .models import Intento, Respuesta, RespuestaElemento
 
 
 class IntentoApiTests(APITestCase):
@@ -60,6 +64,15 @@ class IntentoApiTests(APITestCase):
         detalle = self.client.get(f'/api/intentos/{intento_id}/')
         campo_visible = detalle.data['reto']['preguntas'][0]['campos'][0]
         self.assertNotIn('respuesta_numerica', campo_visible)
+
+        precision_invalida = self.client.post(f'/api/intentos/{intento_id}/', {
+            'pregunta': self.pregunta.id,
+            'elementos': [{
+                'campo': self.campo.id,
+                'valor_numerico': '123456789012345.1234567',
+            }],
+        }, format='json')
+        self.assertEqual(precision_invalida.status_code, 400)
 
         respuesta = self.client.post(f'/api/intentos/{intento_id}/', {
             'pregunta': self.pregunta.id,
@@ -188,6 +201,13 @@ class IntentoApiTests(APITestCase):
 
         respuesta = intento.respuestas.get()
         self.client.force_authenticate(self.docente)
+        puntaje_con_precision_excesiva = self.client.patch(
+            f'/api/intentos/{intento_id}/respuestas/{respuesta.id}/calificar/',
+            {'puntaje': '8.555', 'comentario': 'Buen desarrollo.'},
+            format='json',
+        )
+        self.assertEqual(puntaje_con_precision_excesiva.status_code, 400)
+
         calificada = self.client.patch(
             f'/api/intentos/{intento_id}/respuestas/{respuesta.id}/calificar/',
             {'puntaje': '8.5', 'comentario': 'Buen desarrollo.'},
@@ -222,6 +242,7 @@ class IntentoApiTests(APITestCase):
         intento = Intento.objects.create(
             reto_curso=self.asignacion,
             grupo=self.grupo,
+            iniciado_en=timezone.now() - timedelta(minutes=20),
             enviado_en=timezone.now(),
             puntaje=10,
         )
@@ -231,3 +252,214 @@ class IntentoApiTests(APITestCase):
 
         self.assertEqual(respuesta.status_code, 400)
         self.assertTrue(Intento.objects.filter(id=intento.id).exists())
+
+    def test_docente_reabre_un_solo_intento_y_conserva_las_respuestas(self):
+        enviado_en = timezone.now() - timedelta(minutes=1)
+        intento = Intento.objects.create(
+            reto_curso=self.asignacion,
+            grupo=self.grupo,
+            iniciado_en=enviado_en - timedelta(minutes=20),
+            enviado_en=enviado_en,
+            puntaje=10,
+        )
+        respuesta = Respuesta.objects.create(
+            intento=intento,
+            pregunta=self.pregunta,
+            puntaje=10,
+            puntaje_manual=True,
+            comentario='Revisado',
+        )
+        elemento = RespuestaElemento.objects.create(
+            respuesta=respuesta,
+            campo=self.campo,
+            valor_numerico=42,
+            es_correcta=True,
+            puntaje=10,
+        )
+
+        otro_usuario = Usuario.objects.create_user(
+            email='otro-grupo@example.com',
+            password='Strong-group-password-94!',
+        )
+        otro_grupo = Grupo.objects.create(usuario=otro_usuario, nombre='Equipo Gamma')
+        InscripcionCurso.objects.create(curso=self.curso, grupo=otro_grupo)
+        otro_intento = Intento.objects.create(
+            reto_curso=self.asignacion,
+            grupo=otro_grupo,
+            iniciado_en=enviado_en - timedelta(minutes=20),
+            enviado_en=enviado_en,
+            puntaje=8,
+        )
+        self.client.force_authenticate(self.docente)
+
+        respuesta_api = self.client.post(
+            f'/api/intentos/{intento.id}/reabrir/',
+            {},
+            format='json',
+        )
+
+        self.assertEqual(respuesta_api.status_code, 200)
+        intento.refresh_from_db()
+        otro_intento.refresh_from_db()
+        respuesta.refresh_from_db()
+        elemento.refresh_from_db()
+        self.assertIsNone(intento.enviado_en)
+        self.assertFalse(intento.envio_automatico)
+        self.assertIsNone(intento.puntaje)
+        self.assertIsNotNone(intento.reabierto_en)
+        self.assertGreater(intento.fecha_limite, timezone.now())
+        self.assertIsNotNone(respuesta_api.data['reabierto_en'])
+        self.assertEqual(otro_intento.enviado_en, enviado_en)
+        self.assertEqual(str(otro_intento.puntaje), '8.00')
+        self.assertEqual(elemento.valor_numerico, 42)
+        self.assertIsNone(elemento.es_correcta)
+        self.assertIsNone(elemento.puntaje)
+        self.assertIsNone(respuesta.puntaje)
+        self.assertFalse(respuesta.puntaje_manual)
+        self.assertEqual(respuesta.comentario, '')
+
+    def test_docente_no_puede_reabrir_intento_despues_del_cierre(self):
+        intento = Intento.objects.create(
+            reto_curso=self.asignacion,
+            grupo=self.grupo,
+            iniciado_en=timezone.now() - timedelta(minutes=20),
+            enviado_en=timezone.now(),
+            puntaje=10,
+        )
+        self.reto.fecha_fin = timezone.now() - timedelta(seconds=1)
+        self.reto.save(update_fields=['fecha_fin'])
+        self.client.force_authenticate(self.docente)
+
+        respuesta = self.client.post(
+            f'/api/intentos/{intento.id}/reabrir/',
+            {},
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        intento.refresh_from_db()
+        self.assertIsNotNone(intento.enviado_en)
+        self.assertIsNone(intento.reabierto_en)
+
+    def test_docente_no_puede_reabrir_intento_con_revision_publicada(self):
+        intento = Intento.objects.create(
+            reto_curso=self.asignacion,
+            grupo=self.grupo,
+            iniciado_en=timezone.now() - timedelta(minutes=20),
+            enviado_en=timezone.now(),
+            puntaje=10,
+        )
+        self.asignacion.revision_publicada = True
+        self.asignacion.save(update_fields=['revision_publicada'])
+        self.client.force_authenticate(self.docente)
+
+        respuesta = self.client.post(
+            f'/api/intentos/{intento.id}/reabrir/',
+            {},
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        intento.refresh_from_db()
+        self.assertIsNotNone(intento.enviado_en)
+
+    def test_docente_no_puede_reabrir_intento_con_ranking_publicado(self):
+        intento = Intento.objects.create(
+            reto_curso=self.asignacion,
+            grupo=self.grupo,
+            iniciado_en=timezone.now() - timedelta(minutes=20),
+            enviado_en=timezone.now(),
+            puntaje=10,
+        )
+        self.asignacion.ranking_publicado = True
+        self.asignacion.save(update_fields=['ranking_publicado'])
+        self.client.force_authenticate(self.docente)
+
+        respuesta = self.client.post(
+            f'/api/intentos/{intento.id}/reabrir/',
+            {},
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        intento.refresh_from_db()
+        self.assertIsNotNone(intento.enviado_en)
+
+
+class IntentoConcurrenteApiTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self):
+        ahora = timezone.now()
+        self.curso = Curso.objects.create(nombre='Ciencias', semestre='2026-2')
+        self.reto = Reto.objects.create(
+            titulo='Reto concurrente',
+            fecha_inicio=ahora - timedelta(minutes=5),
+            fecha_fin=ahora + timedelta(hours=1),
+            duracion_maxima=timedelta(minutes=30),
+            puntaje_total=10,
+            publicado=True,
+        )
+        self.asignacion = RetoCurso.objects.create(reto=self.reto, curso=self.curso)
+        self.pregunta = Pregunta.objects.create(
+            reto=self.reto,
+            orden=1,
+            enunciado='¿Cuánto es 6 × 7?',
+            puntaje=10,
+        )
+        self.campo = CampoRespuesta.objects.create(
+            pregunta=self.pregunta,
+            orden=1,
+            tipo=CampoRespuesta.Tipo.NUMERICA,
+            respuesta_numerica=42,
+            tolerancia=0,
+        )
+        self.usuarios = []
+        for numero in range(15):
+            usuario = Usuario.objects.create_user(
+                email=f'grupo-{numero}@example.com',
+                password='Strong-group-password-93!',
+            )
+            grupo = Grupo.objects.create(usuario=usuario, nombre=f'Equipo {numero:02}')
+            InscripcionCurso.objects.create(curso=self.curso, grupo=grupo)
+            self.usuarios.append(usuario)
+
+    def test_quince_grupos_pueden_iniciar_y_responder_en_paralelo(self):
+        barrera = Barrier(len(self.usuarios))
+
+        def resolver(usuario):
+            close_old_connections()
+            try:
+                cliente = APIClient()
+                cliente.force_authenticate(usuario)
+                barrera.wait(timeout=30)
+                inicio = cliente.post(
+                    f'/api/cursos/{self.curso.id}/retos/{self.reto.id}/iniciar/',
+                    {},
+                    format='json',
+                )
+                if inicio.status_code not in (200, 201):
+                    return inicio.status_code, None
+                intento_id = inicio.data['id']
+                guardado = cliente.post(f'/api/intentos/{intento_id}/', {
+                    'pregunta': self.pregunta.id,
+                    'elementos': [{'campo': self.campo.id, 'valor_numerico': '42'}],
+                }, format='json')
+                return guardado.status_code, intento_id
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=len(self.usuarios)) as ejecutor:
+            resultados = list(ejecutor.map(resolver, self.usuarios))
+
+        self.assertTrue(all(codigo == 200 for codigo, _ in resultados))
+        ids_intentos = [intento_id for _, intento_id in resultados]
+        self.assertEqual(len(set(ids_intentos)), 15)
+        self.assertEqual(Intento.objects.filter(reto_curso=self.asignacion).count(), 15)
+        self.assertEqual(
+            Intento.objects.filter(
+                reto_curso=self.asignacion,
+                respuestas__elementos__valor_numerico=42,
+            ).count(),
+            15,
+        )

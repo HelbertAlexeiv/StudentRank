@@ -11,6 +11,7 @@ function Actividades() {
   const location = useLocation()
   const [retos, setRetos] = useState([])
   const [cargando, setCargando] = useState(true)
+  const [cambiandoVisibilidad, setCambiandoVisibilidad] = useState(null)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState(location.state?.mensaje || '')
 
@@ -48,6 +49,28 @@ function Actividades() {
     }
   }
 
+  async function cambiarVisibilidad(reto) {
+    const publicado = !reto.publicado
+    const confirmacion = publicado
+      ? `La actividad “${reto.titulo}” será visible para los grupos inscritos. ¿Continuar?`
+      : `La actividad “${reto.titulo}” dejará de aparecer a los estudiantes. ¿Continuar?`
+    if (!window.confirm(confirmacion)) return
+    setCambiandoVisibilidad(reto.id)
+    setMensaje('')
+    setError('')
+    try {
+      const actualizada = await api.patch(`/retos/${reto.id}/`, { publicado })
+      setRetos((actuales) => actuales.map((item) => item.id === reto.id ? actualizada : item))
+      setMensaje(publicado
+        ? `La actividad ${reto.titulo} ya es visible para los estudiantes.`
+        : `La actividad ${reto.titulo} quedó oculta para los estudiantes.`)
+    } catch (fallo) {
+      setError(fallo.message)
+    } finally {
+      setCambiandoVisibilidad(null)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -74,6 +97,13 @@ function Actividades() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {!reto.publicado ? (
+                    <Boton variante="secundario" cargando={cambiandoVisibilidad === reto.id} onClick={() => cambiarVisibilidad(reto)}>Hacer visible</Boton>
+                  ) : reto.bloqueado ? (
+                    <span className="self-center text-label-sm text-on-surface-variant" role="status">Visible · no se puede ocultar con intentos registrados</span>
+                  ) : (
+                    <Boton variante="secundario" cargando={cambiandoVisibilidad === reto.id} onClick={() => cambiarVisibilidad(reto)}>Ocultar</Boton>
+                  )}
                   <Boton como={Link} variante="secundario" to={`/profesor/actividades/${reto.id}`}><FilePenLine className="size-4" /> Editar</Boton>
                   <Boton variante="secundario" aria-label="Duplicar actividad" onClick={() => duplicar(reto)}><Copy className="size-4" /> Duplicar</Boton>
                   {reto.cursos.length > 0 && <Boton como={Link} variante="secundario" to={`/profesor/actividades/${reto.id}/envios?curso=${reto.cursos[0]}`}><span>Envíos</span></Boton>}

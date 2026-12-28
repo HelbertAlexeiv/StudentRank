@@ -38,6 +38,18 @@ class RetoViewSet(viewsets.ModelViewSet):
             raise ValidationError('No puedes eliminar una actividad que ya tiene intentos.')
         instance.delete()
 
+    @transaction.atomic
+    def perform_update(self, serializer):
+        reto = serializer.instance
+        ocultar = reto.publicado and serializer.validated_data.get('publicado') is False
+        if ocultar:
+            asignaciones = list(reto.asignaciones.select_for_update().order_by('pk'))
+            if Intento.objects.filter(reto_curso__in=asignaciones).exists():
+                raise ValidationError({
+                    'publicado': 'No puedes ocultar una actividad que ya tiene intentos registrados.'
+                })
+        serializer.save()
+
     @action(detail=True, methods=['post'])
     @transaction.atomic
     def duplicar(self, request, pk=None):

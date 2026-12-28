@@ -87,15 +87,73 @@ const MENSAJES = {
   404: 'No se encontró lo que buscabas.',
 }
 
+const ETIQUETAS_ERROR = {
+  apellidos: 'Apellidos',
+  codigo: 'Código',
+  comentario: 'Comentario',
+  cursos: 'Cursos',
+  duracion_maxima: 'Duración máxima',
+  email: 'Correo electrónico',
+  elementos: 'Respuestas',
+  fecha_fin: 'Fecha de cierre',
+  fecha_inicio: 'Fecha de inicio',
+  grupo: 'Grupo',
+  nombre: 'Nombre',
+  nombres: 'Nombres',
+  opciones: 'Opciones',
+  participantes: 'Participantes',
+  password: 'Contraseña',
+  puntaje: 'Puntaje',
+  puntaje_total: 'Puntaje total',
+  preguntas: 'Preguntas',
+  publicado: 'Visibilidad',
+  respuesta_numerica: 'Respuesta numérica',
+  semestre: 'Semestre',
+  titulo: 'Título',
+}
+
+function etiquetaError(campo) {
+  return ETIQUETAS_ERROR[campo] || campo.replace(/_/g, ' ')
+}
+
+function listarErrores(valor, ruta = '') {
+  if (typeof valor === 'string') return [ruta ? `${ruta}: ${valor}` : valor]
+  if (Array.isArray(valor)) {
+    return valor.flatMap((item, indice) => listarErrores(
+      item,
+      typeof item === 'object' && item !== null && ruta ? `${ruta} ${indice + 1}` : ruta,
+    ))
+  }
+  if (valor && typeof valor === 'object') {
+    return Object.entries(valor).flatMap(([campo, detalle]) => {
+      const nombre = etiquetaError(campo)
+      return listarErrores(detalle, ruta ? `${ruta} · ${nombre}` : nombre)
+    })
+  }
+  return []
+}
+
 export class ErrorApi extends Error {
   /** `estado` es el código HTTP, o 0 si no hubo respuesta. `datos` es el JSON recibido, o null. */
   constructor(estado, datos = null) {
-    const { detail, non_field_errors: generales, ...resto } = datos ?? {}
-    const primerErrorCampo = Object.values(resto)
-      .map((mensajes) => (Array.isArray(mensajes) ? mensajes[0] : mensajes))
-      .find((mensaje) => typeof mensaje === 'string')
+    const objeto = datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : {}
+    const { detail, non_field_errors: generales, ...resto } = objeto
+    const erroresCampos = Object.entries(resto)
+      .flatMap(([campo, mensajes]) => listarErrores(mensajes, etiquetaError(campo)))
+    const mensajeDirecto = typeof datos === 'string' ? datos : null
+    const mensajeDetalle = typeof detail === 'string'
+      ? detail
+      : Array.isArray(detail) ? detail.join(' ') : null
+    const mensajeGeneral = Array.isArray(generales)
+      ? generales.join(' ')
+      : typeof generales === 'string' ? generales : null
     super(
-      detail ?? generales?.[0] ?? primerErrorCampo ?? MENSAJES[estado] ?? 'Ocurrió un error. Inténtalo de nuevo.',
+      mensajeDirecto
+        ?? mensajeDetalle
+        ?? mensajeGeneral
+        ?? (erroresCampos.length ? `Revisa los datos: ${erroresCampos.join(' · ')}` : null)
+        ?? MENSAJES[estado]
+        ?? 'Ocurrió un error. Inténtalo de nuevo.',
     )
     this.name = 'ErrorApi'
     this.estado = estado

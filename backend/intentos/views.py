@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
@@ -11,7 +12,12 @@ from backend.permissions import EsGrupo, EsProfesor
 from cursos.models import InscripcionCurso
 from retos.models import CampoRespuesta, RetoCurso
 from .models import Intento, Respuesta
-from .serializers import GuardarRespuestaSerializer, IntentoSerializer, RespuestaSerializer
+from .serializers import (
+    CalificarRespuestaSerializer,
+    GuardarRespuestaSerializer,
+    IntentoSerializer,
+    RespuestaSerializer,
+)
 from .services import actualizar_puntaje_intento, guardar_respuesta, verificar_vencimiento
 
 
@@ -21,11 +27,13 @@ class IniciarIntentoAPIView(APIView):
     @transaction.atomic
     def post(self, request, curso_id, reto_id):
         asignacion = get_object_or_404(
-            RetoCurso.objects.select_for_update().select_related('reto', 'curso'),
+            RetoCurso.objects.select_for_update(of=('self',)).select_related('reto', 'curso'),
             curso_id=curso_id,
             reto_id=reto_id,
-            reto__publicado=True,
         )
+        asignacion.reto.refresh_from_db(fields=['publicado', 'fecha_inicio', 'fecha_fin'])
+        if not asignacion.reto.publicado:
+            raise Http404
         grupo = request.user.grupo
         if not InscripcionCurso.objects.filter(curso_id=curso_id, grupo=grupo).exists():
             raise PermissionDenied('Tu grupo no está inscrito en este curso.')
@@ -113,18 +121,14 @@ class CalificarRespuestaAPIView(APIView):
             id=respuesta_id,
             intento=intento,
         )
-        puntaje = request.data.get('puntaje')
-        try:
-            from decimal import Decimal, InvalidOperation
-
-            puntaje = Decimal(str(puntaje))
-        except (InvalidOperation, TypeError, ValueError) as error:
-            raise ValidationError({'puntaje': 'Ingresa un puntaje numérico válido.'}) from error
+        serializer = CalificarRespuestaSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        puntaje = serializer.validated_data['puntaje']
         if puntaje < 0 or puntaje > respuesta.pregunta.puntaje:
             raise ValidationError({
                 'puntaje': f'El puntaje debe estar entre 0 y {respuesta.pregunta.puntaje}.'
             })
-        comentario = request.data.get('comentario', '')
+        comentario = serializer.validated_data.get('comentario', '')
         tiene_abierta = respuesta.pregunta.campos.filter(tipo=CampoRespuesta.Tipo.ABIERTA).exists()
         if comentario and not tiene_abierta:
             raise ValidationError({'comentario': 'Solo las preguntas abiertas admiten comentario docente.'})
@@ -151,3 +155,38 @@ class ReiniciarIntentoAPIView(APIView):
             raise ValidationError('El tiempo del intento ya venció; no se puede reiniciar.')
         intento.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ReabrirIntentoAPIView(APIView):
+    permission_classes = [EsProfesor]
+
+    @transaction.atomic
+    def post(self, request, intento_id):
+        intento = get_object_or_404(
+            Intento.objects.select_for_update().select_related('reto_curso__reto'),
+            id=intento_id,
+        )
+        if not intento.enviado:
+            raise ValidationError('Solo se pueden reabrir intentos que ya se enviaron.')
+        ahora = timezone.now()
+        reto_curso = intento.reto_curso
+        reto = reto_curso.reto
+        if not reto.publicado or not (reto.fecha_inicio <= ahora < reto.fecha_fin):
+            raise ValidationError('Solo se pueden reabrir intentos mientras la actividad está abierta.')
+        if reto_curso.ranking_publicado or reto_curso.revision_publicada:
+            raise ValidationError(
+                'No se puede reabrir un intento después de publicar el ranking o la revisión.'
+            )
+
+        intento.respuestas.update(puntaje=None, puntaje_manual=False, comentario='')
+        for respuesta in intento.respuestas.all():
+            respuesta.elementos.update(es_correcta=None, puntaje=None)
+
+        intento.reabierto_en = ahora
+        intento.enviado_en = None
+        intento.envio_automatico = False
+        intento.puntaje = None
+        intento.save(update_fields=[
+            'reabierto_en', 'enviado_en', 'envio_automatico', 'puntaje',
+        ])
+        return Response(IntentoSerializer(intento).data)

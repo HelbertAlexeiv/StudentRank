@@ -172,7 +172,7 @@ function ResolverReto() {
           </div>
         </div>
         {reto.instrucciones && <p className="mt-4 whitespace-pre-line text-body-md text-on-surface-variant">{reto.instrucciones}</p>}
-        <p className="mt-3 text-label-sm text-on-surface-variant">{guardado || 'El tiempo corre desde que iniciaste; tus respuestas se guardan automáticamente.'}</p>
+        <p className="mt-3 text-label-sm text-on-surface-variant">{guardado || (intento.reabierto_en ? 'El docente reabrió el formulario; se conservaron tus respuestas y el tiempo corre desde la reapertura.' : 'El tiempo corre desde que iniciaste; tus respuestas se guardan automáticamente.')}</p>
       </header>
       <AvisoAccion mensaje={guardado} error={error} />
       {reto.preguntas.map((pregunta, indice) => (
@@ -182,7 +182,7 @@ function ResolverReto() {
             {pregunta.campos.map((campo) => {
               const valor = respuestas[pregunta.id]?.[campo.id] || { valor_numerico: '', texto: '', opciones: [] }
               if (campo.tipo === 'NUMERICA') {
-                return <Campo key={campo.id} etiqueta="Respuesta numérica" type="number" step="any" value={valor.valor_numerico} onChange={(e) => cambiarRespuesta(pregunta.id, campo, { propiedad: 'valor_numerico', valor: e.target.value })} />
+                return <Campo key={campo.id} etiqueta="Respuesta numérica" type="number" min="-99999999999999.999999" max="99999999999999.999999" step="0.000001" value={valor.valor_numerico} onChange={(e) => cambiarRespuesta(pregunta.id, campo, { propiedad: 'valor_numerico', valor: e.target.value })} />
               }
               if (campo.tipo === 'ABIERTA') {
                 return <Campo key={campo.id} como="textarea" etiqueta="Tu respuesta" rows={5} value={valor.texto} onChange={(e) => cambiarRespuesta(pregunta.id, campo, { propiedad: 'texto', valor: e.target.value })} />

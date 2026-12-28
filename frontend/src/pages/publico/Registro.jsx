@@ -45,7 +45,7 @@ function Registro() {
       <p className="mt-2 text-body-md text-on-surface-variant">Registra una cuenta compartida para tu equipo. Los participantes no necesitan crear cuentas individuales.</p>
       <form className="mt-6 space-y-5" onSubmit={enviar}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Nombre del grupo" error={errores.nombre} required value={datos.nombre} onChange={cambiar('nombre')} />
+          <Campo etiqueta="Nombre del grupo" maxLength={100} error={errores.nombre} required value={datos.nombre} onChange={cambiar('nombre')} />
           <Campo etiqueta="Correo electrónico" type="email" error={errores.email} required autoComplete="email" value={datos.email} onChange={cambiar('email')} />
         </div>
         <Campo etiqueta="Contraseña" type="password" error={errores.password} required minLength={8} autoComplete="new-password" value={datos.password} onChange={cambiar('password')} />
@@ -57,8 +57,8 @@ function Registro() {
           {errores.participantes && <p role="alert" className="text-body-md text-error">{errores.participantes}</p>}
           {participantes.map((participante, indice) => (
             <div className="grid gap-3 rounded border border-outline-variant p-3 sm:grid-cols-[1fr_1fr_auto]" key={indice}>
-              <Campo etiqueta={`Nombres · integrante ${indice + 1}`} error={erroresFila(indice)?.nombres?.[0]} required value={participante.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
-              <Campo etiqueta="Apellidos" error={erroresFila(indice)?.apellidos?.[0]} required value={participante.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
+              <Campo etiqueta={`Nombres · integrante ${indice + 1}`} maxLength={100} error={erroresFila(indice)?.nombres?.[0]} required value={participante.nombres} onChange={(e) => cambiarParticipante(indice, 'nombres', e.target.value)} />
+              <Campo etiqueta="Apellidos" maxLength={100} error={erroresFila(indice)?.apellidos?.[0]} required value={participante.apellidos} onChange={(e) => cambiarParticipante(indice, 'apellidos', e.target.value)} />
               {participantes.length > 1 && <button type="button" className="mt-6 rounded p-2 text-error hover:bg-error-container" aria-label="Quitar participante" onClick={() => { setError(null); setParticipantes(participantes.filter((_, i) => i !== indice)) }}><Trash2 className="size-5" /></button>}
             </div>
           ))}

@@ -16,6 +16,11 @@ class Intento(models.Model):
         related_name='intentos',
     )
     iniciado_en = models.DateTimeField(default=timezone.now, editable=False)
+    reabierto_en = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text='Hora del servidor en que el docente reabrió el intento.',
+    )
     enviado_en = models.DateTimeField(
         null=True,
         blank=True,
@@ -57,7 +62,8 @@ class Intento(models.Model):
     def fecha_limite(self):
         """Lo que ocurra primero: fin de la duración máxima o cierre del reto (RF-29)."""
         reto = self.reto_curso.reto
-        return min(self.iniciado_en + reto.duracion_maxima, reto.fecha_fin)
+        inicio_vigente = self.reabierto_en or self.iniciado_en
+        return min(inicio_vigente + reto.duracion_maxima, reto.fecha_fin)
 
 
 class Respuesta(models.Model):

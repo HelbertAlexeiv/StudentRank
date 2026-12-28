@@ -75,7 +75,7 @@ function Grupos() {
         : `Se creó la cuenta de ${creado.nombre}.`)
       await cargar()
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     } finally {
       setGuardando(false)
     }
@@ -96,7 +96,7 @@ function Grupos() {
       setMensaje(`${nombreGrupo || 'El grupo'} fue inscrito en ${cursoSeleccionado.nombre}.`)
       await cargar()
     } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
+      setError(fallo.message)
     }
   }
 

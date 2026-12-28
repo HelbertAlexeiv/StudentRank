@@ -61,7 +61,7 @@ class IntentoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Intento
         fields = [
-            'id', 'reto_curso', 'grupo', 'titulo_reto', 'iniciado_en',
+            'id', 'reto_curso', 'grupo', 'titulo_reto', 'iniciado_en', 'reabierto_en',
             'enviado_en', 'envio_automatico', 'puntaje', 'fecha_limite',
             'respuestas',
         ]
@@ -80,6 +80,25 @@ class IntentoSerializer(serializers.ModelSerializer):
         return data
 
 
+class ElementoGuardarRespuestaSerializer(serializers.Serializer):
+    campo = serializers.IntegerField()
+    valor_numerico = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    texto = serializers.CharField(required=False, allow_blank=True)
+    opciones = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_empty=True,
+    )
+
+
 class GuardarRespuestaSerializer(serializers.Serializer):
     pregunta = serializers.IntegerField()
-    elementos = serializers.ListField(child=serializers.DictField(), allow_empty=True)
+    elementos = serializers.ListField(
+        child=ElementoGuardarRespuestaSerializer(),
+        allow_empty=True,
+    )
+
+
+class CalificarRespuestaSerializer(serializers.Serializer):
+    puntaje = serializers.DecimalField(max_digits=5, decimal_places=2)
+    comentario = serializers.CharField(required=False, allow_blank=True)

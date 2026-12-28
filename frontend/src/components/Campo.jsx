@@ -24,6 +24,7 @@ function Campo({
   const idAyuda = `${idControl}-ayuda`
   const idError = `${idControl}-error`
   const descripcion = [ayuda && idAyuda, error && idError].filter(Boolean).join(' ')
+  const maxLength = props.maxLength ?? (props.type === 'email' ? 254 : undefined)
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
@@ -39,6 +40,7 @@ function Campo({
         {...props}
         id={idControl}
         required={required}
+        maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={descripcion || undefined}
         className={`min-h-10 w-full rounded border bg-surface-container-lowest px-3 py-2 text-body-lg placeholder:text-on-surface-variant/80 focus:outline-2 disabled:cursor-not-allowed disabled:bg-surface-container disabled:text-on-surface-variant ${
@@ -51,7 +53,7 @@ function Campo({
         </p>
       )}
       {error && (
-        <p id={idError} className="text-body-md text-error">
+        <p id={idError} role="alert" className="text-body-md text-error">
           {error}
         </p>
       )}

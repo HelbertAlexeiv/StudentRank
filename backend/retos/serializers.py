@@ -208,6 +208,15 @@ class RetoSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'cursos': 'No puedes quitar cursos que ya tienen intentos registrados.'
                 })
+        if (
+            self.instance
+            and self.instance.publicado
+            and attrs.get('publicado') is False
+            and self.instance.asignaciones.filter(intentos__isnull=False).exists()
+        ):
+            raise serializers.ValidationError({
+                'publicado': 'No puedes ocultar una actividad que ya tiene intentos registrados.'
+            })
         if self.instance and self.instance.asignaciones.filter(intentos__isnull=False).exists():
             cambios_estructurales = any(key in attrs for key in ('preguntas', 'puntaje_total'))
             if cambios_estructurales:
