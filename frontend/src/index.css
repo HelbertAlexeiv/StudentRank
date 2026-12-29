@@ -90,3 +90,37 @@
 .aviso-accion-temporal {
   animation: aviso-accion-temporal 5s ease forwards;
 }
+
+/* Isotipo del inicio de sesión (LogoAnimado): se reproduce una vez y queda quieto. */
+.logo-animado .logo-barra {
+  animation: logo-barra ease-out backwards;
+}
+
+.logo-animado .logo-estrella {
+  /* Centro de la estrella dentro del isotipo. */
+  transform-origin: 50% 14%;
+  animation: logo-estrella 1.2s ease-in-out 1.5s backwards;
+}
+
+@keyframes logo-barra {
+  from {
+    transform: translateY(var(--desde));
+  }
+}
+
+@keyframes logo-estrella {
+  0% {
+    opacity: 0;
+    transform: rotate(-144deg) scale(0.7);
+  }
+  42% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  67% {
+    transform: rotate(12deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}

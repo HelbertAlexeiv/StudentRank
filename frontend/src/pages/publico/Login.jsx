@@ -1,12 +1,20 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { ArrowRight, LockKeyhole, Sparkles, Trophy, Users } from 'lucide-react'
-import isotipo from '@/assets/Isotipo.webp'
-import logotipo from '@/assets/Logotipo.webp'
+import { ArrowRight, ClipboardCheck, Eye, EyeOff, Play, Trophy, Users } from 'lucide-react'
+import AcercaProyecto from '@/components/AcercaProyecto'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
 import Campo from '@/components/Campo'
+import LogoAnimado from '@/components/LogoAnimado'
 import { useAuth } from '@/auth-context'
+
+const ESTILO_CAMPO = '[&_input]:min-h-11 [&_input]:rounded-md [&_input]:border-outline-variant sm:[&_input]:text-body-md'
+
+const PASOS = [
+  { icono: Users, texto: 'Resuelve retos en grupo' },
+  { icono: Trophy, texto: 'Compite en el ranking' },
+  { icono: ClipboardCheck, texto: 'Consulta tus notas' },
+]
 
 function Login() {
   const { usuario, iniciarSesion } = useAuth()
@@ -14,6 +22,7 @@ function Login() {
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
 
@@ -34,66 +43,46 @@ function Login() {
   }
 
   return (
-    <main className="min-h-dvh bg-surface-container-low lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[1.05fr_.95fr] lg:overflow-hidden">
-      <aside className="relative hidden min-h-screen overflow-hidden bg-primary text-on-primary lg:flex lg:h-dvh lg:min-h-0">
-        <div className="pointer-events-none absolute -right-36 -top-32 size-[30rem] rounded-full border border-white/10" />
-        <div className="pointer-events-none absolute -right-12 -top-8 size-[22rem] rounded-full border border-white/10" />
-        <div className="relative z-10 flex min-h-0 w-full flex-col justify-between p-8 xl:p-10">
-          <div className="flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-white p-2.5">
-              <img src={isotipo} alt="" className="size-full object-contain" />
-            </span>
-            <div>
-              <p className="font-headline text-title-lg text-white">StudentRank</p>
-              <p className="text-label-sm text-white/75">Aprendizaje en equipo</p>
-            </div>
-          </div>
+    <main className="flex min-h-dvh flex-col bg-surface-container-low lg:grid lg:grid-cols-[1fr_1.07fr]">
+      <header className="flex items-center justify-center gap-3 bg-primary py-4.5 text-on-primary lg:hidden">
+        <span className="flex size-11 items-center justify-center rounded-md bg-white p-1.5 shadow-md shadow-black/15">
+          <LogoAnimado className="h-full" />
+        </span>
+        <p className="font-headline text-headline-md font-bold">StudentRank</p>
+      </header>
 
-          <div className="max-w-xl py-8">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-label-sm text-white">
-              <Sparkles className="size-4" aria-hidden="true" />
-              Aprende · participa · progresa
-            </p>
-            <h2 className="mt-6 font-headline text-display-lg text-white xl:text-5xl xl:leading-tight">
-              Los logros se construyen en equipo.
-            </h2>
-            <p className="mt-5 max-w-lg text-body-lg text-white/80">
-              Organiza tus cursos, resuelve actividades y sigue el progreso de cada grupo en un solo lugar.
-            </p>
-
-            <div className="mt-10 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
-                <Trophy className="size-5 text-lime-200" aria-hidden="true" />
-                <p className="mt-3 text-label-lg text-white">Retos y rankings</p>
-                <p className="mt-1 text-body-md text-white/70">Avances claros por actividad.</p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4">
-                <Users className="size-5 text-lime-200" aria-hidden="true" />
-                <p className="mt-3 text-label-lg text-white">Trabajo en grupo</p>
-                <p className="mt-1 text-body-md text-white/70">Un espacio para aprender juntos.</p>
-              </div>
-            </div>
-          </div>
-
-          <p className="text-label-sm text-white/60">Tu espacio para aprender y avanzar.</p>
+      <aside className="hidden flex-col items-center bg-primary bg-[radial-gradient(circle_at_10%_15%,rgb(255_255_255/0.06),transparent_45%),radial-gradient(circle_at_85%_90%,rgb(255_255_255/0.06),transparent_45%)] p-10 text-center text-on-primary lg:flex">
+        <div className="flex w-full flex-1 flex-col items-center justify-center">
+          <span className="flex size-56 items-center justify-center rounded-[3.75rem] bg-white p-6 shadow-xl shadow-black/15">
+            <LogoAnimado className="h-full" />
+          </span>
+          <p className="mt-7 font-headline text-5xl font-bold tracking-tight">StudentRank</p>
+          <ul className="mt-10 flex w-full max-w-lg gap-3">
+            {PASOS.map(({ icono: Icono, texto }) => (
+              <li key={texto} className="flex flex-1 flex-col items-center gap-3">
+                <span className="flex size-18 items-center justify-center rounded-full bg-white/12">
+                  <Icono className="size-9" aria-hidden="true" />
+                </span>
+                <span className="text-title-lg text-balance">{texto}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-8">
+          <AcercaProyecto />
         </div>
       </aside>
 
-      <section className="relative flex min-h-screen flex-col justify-center px-5 py-24 sm:px-8 lg:h-full lg:min-h-0 lg:px-8 lg:py-3 xl:px-12">
-        <div className="absolute left-6 top-7 lg:hidden">
-          <img src={logotipo} alt="StudentRank" className="h-6 w-auto" />
-        </div>
+      <section className="flex flex-1 flex-col items-center px-5 py-6 sm:px-8 lg:min-h-dvh lg:justify-center lg:py-8">
         <AvisoAccion mensaje={location.state?.mensaje} error={error} />
 
-        <div className="mx-auto w-full max-w-md rounded-3xl border border-outline-variant/70 bg-surface-container-lowest p-6 shadow-xl shadow-on-surface/5 sm:p-9 lg:p-6 xl:p-8">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary-container text-primary">
-            <LockKeyhole className="size-6" aria-hidden="true" />
-          </div>
-          <p className="mt-6 text-label-sm font-semibold uppercase tracking-wide text-primary lg:mt-4">Qué bueno tenerte de vuelta</p>
-          <h1 className="mt-2 font-headline text-headline-lg">Inicia sesión</h1>
-          <p className="mt-2 text-body-md text-on-surface-variant">Ingresa para continuar con tus cursos y actividades.</p>
+        <div className="w-full max-w-[26.25rem] rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5.5 shadow-xl shadow-on-surface/5 sm:p-8 lg:rounded-lg">
+          <h1 className="font-headline text-2xl font-bold">Inicia sesión</h1>
+          <p className="mt-2 text-body-md text-on-surface-variant">
+            Ingresa con la cuenta de tu grupo o docente para ver tus cursos y retos.
+          </p>
 
-          <form className="mt-7 space-y-5 lg:mt-5 lg:space-y-4" onSubmit={enviar}>
+          <form className="mt-6" onSubmit={enviar}>
             <Campo
               etiqueta="Correo electrónico"
               name="email"
@@ -101,45 +90,64 @@ function Login() {
               autoComplete="email"
               placeholder="nombre@correo.com"
               required
+              sinAsterisco
+              className={ESTILO_CAMPO}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <div className="space-y-2">
-              <Campo
-                etiqueta="Contraseña"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Escribe tu contraseña"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <div className="flex justify-end">
-                <Link className="text-label-lg text-primary hover:underline" to="/recuperar">¿Olvidaste tu contraseña?</Link>
-              </div>
+            <Campo
+              etiqueta="Contraseña"
+              name="password"
+              type={verPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Escribe tu contraseña"
+              required
+              sinAsterisco
+              className={`mt-4 ${ESTILO_CAMPO}`}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              accion={
+                <button
+                  type="button"
+                  className="flex size-9 items-center justify-center rounded text-on-surface-variant hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                  aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  onClick={() => setVerPassword(!verPassword)}
+                >
+                  {verPassword ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
+                </button>
+              }
+            />
+            <div className="mt-2 flex justify-end">
+              <Link className="text-label-sm font-semibold text-primary hover:underline" to="/recuperar">¿Olvidaste tu contraseña?</Link>
             </div>
-            <Boton type="submit" cargando={cargando} className="min-h-12 w-full justify-between px-5">
-              <span>Entrar a mi cuenta</span>
+            <Boton type="submit" cargando={cargando} className="mt-4 min-h-11 w-full rounded-md!">
+              Ingresar
               <ArrowRight className="size-4" aria-hidden="true" />
             </Boton>
           </form>
 
-          <div className="mt-6 rounded-2xl bg-surface-container-low p-4 text-center lg:mt-4">
-            <p className="text-body-md text-on-surface-variant">¿Tu grupo todavía no tiene cuenta?</p>
+          <div className="mt-5 rounded-md border border-outline-variant/50 bg-surface-container-low/60 p-3 text-center">
+            <p className="text-label-sm text-on-surface-variant">¿Tu grupo todavía no tiene cuenta?</p>
             <Link className="mt-1 inline-flex items-center gap-1 text-label-lg text-primary hover:underline" to="/registro">
               Crear cuenta de grupo <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-6 text-center lg:mt-4">
-            <Link className="text-label-lg text-on-surface-variant underline decoration-outline-variant underline-offset-4 hover:text-primary" to="/demo">
-              Explorar la demostración
-            </Link>
+          <div className="mt-4 flex items-center gap-3 text-label-sm text-on-surface-variant">
+            <span className="h-px flex-1 bg-outline-variant/60" aria-hidden="true" />
+            o solo mira cómo funciona
+            <span className="h-px flex-1 bg-outline-variant/60" aria-hidden="true" />
           </div>
+          <Boton como={Link} variante="secundario" to="/demo" className="mt-4 w-full rounded-md! border-outline-variant! max-lg:text-on-surface">
+            <Play className="size-3.5 fill-current max-lg:text-primary" aria-hidden="true" />
+            Explorar la demostración
+          </Boton>
+          <p className="mt-2 text-center text-label-sm text-on-surface-variant">Sin cuenta · con datos simulados</p>
         </div>
 
-        <p className="mt-6 text-center text-label-sm text-on-surface-variant/80 lg:mt-3">Acceso para docentes y grupos inscritos</p>
+        <div className="mt-5 lg:hidden">
+          <AcercaProyecto variante="clara" texto="Acerca del equipo · Equipo y cliente" />
+        </div>
       </section>
     </main>
   )
