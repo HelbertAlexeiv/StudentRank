@@ -50,9 +50,7 @@ const ICONOS = {
 const ESTILO_ENLACE =
   'inline-flex size-9 items-center justify-center rounded border border-outline-variant/70 bg-surface-container-lowest text-on-surface transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
-const ESTILO_TARJETA = 'rounded-lg border border-outline-variant/60 bg-surface-container-low/60 p-4'
-
-const ESTILO_SECCION = 'mt-5 mb-2 text-label-sm font-semibold tracking-wide text-on-surface-variant uppercase'
+const ESTILO_SECCION = 'mt-4 border-b border-outline-variant/60 pb-1 font-headline text-title-lg'
 
 function Enlace({ red, url, persona }) {
   if (!url) return null
@@ -78,14 +76,28 @@ function Logo({ red }) {
   )
 }
 
-function Iniciales({ children }) {
+function Persona({ nombre, iniciales, rol, descripcion, github, linkedin }) {
   return (
-    <span
-      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary-container/60 text-label-lg text-primary"
-      aria-hidden="true"
-    >
-      {children}
-    </span>
+    <div className="flex items-start gap-3 py-3">
+      <span
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary-container/60 text-label-lg text-primary"
+        aria-hidden="true"
+      >
+        {iniciales}
+      </span>
+      {/* En móvil los enlaces van debajo del texto para no estrecharlo. */}
+      <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-body-lg font-semibold">{nombre}</p>
+          <p className="text-label-sm font-semibold text-primary">{rol}</p>
+          <p className="mt-1 text-body-md text-on-surface-variant">{descripcion}</p>
+        </div>
+        <div className="mt-2 flex gap-2 sm:mt-0">
+          <Enlace red="GitHub" url={github} persona={nombre} />
+          <Enlace red="LinkedIn" url={linkedin} persona={nombre} />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -119,45 +131,30 @@ function AcercaProyecto({ variante = 'verde', texto = 'Equipo y cliente · Acerc
           retos con fecha y duración, cada grupo los resuelve una sola vez y cada reto genera su
           propio ranking y nota.
         </p>
+
+        <h3 className={ESTILO_SECCION}>Equipo de desarrollo</h3>
+        <ul className="divide-y divide-outline-variant/60">
+          {EQUIPO.map((persona) => (
+            <li key={persona.nombre}>
+              <Persona {...persona} />
+            </li>
+          ))}
+        </ul>
+
+        <h3 className={ESTILO_SECCION}>Cliente del proyecto</h3>
+        <Persona {...CLIENTE} />
+
         <Boton
           como="a"
           variante="secundario"
           href={REPOSITORIO}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 border-outline-variant!"
+          className="mt-2 border-outline-variant!"
         >
           <Logo red="GitHub" />
           Ver el repositorio en GitHub
         </Boton>
-
-        <h3 className={ESTILO_SECCION}>Equipo de desarrollo</h3>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {EQUIPO.map((persona) => (
-            <li key={persona.nombre} className={`flex flex-col items-start ${ESTILO_TARJETA}`}>
-              <Iniciales>{persona.iniciales}</Iniciales>
-              <p className="mt-3 font-headline text-title-lg">{persona.nombre}</p>
-              <p className="text-label-sm font-semibold text-primary">{persona.rol}</p>
-              <p className="mt-2 text-body-md text-on-surface-variant">{persona.descripcion}</p>
-              {/* `mt-auto` alinea los enlaces de las dos tarjetas. */}
-              <div className="mt-auto flex gap-2 pt-3">
-                <Enlace red="GitHub" url={persona.github} persona={persona.nombre} />
-                <Enlace red="LinkedIn" url={persona.linkedin} persona={persona.nombre} />
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <h3 className={ESTILO_SECCION}>Cliente del proyecto</h3>
-        <div className={`flex items-start gap-3 ${ESTILO_TARJETA}`}>
-          <Iniciales>{CLIENTE.iniciales}</Iniciales>
-          <div className="min-w-0 flex-1">
-            <p className="font-headline text-title-lg">{CLIENTE.nombre}</p>
-            <p className="text-label-sm font-semibold text-primary">{CLIENTE.rol}</p>
-            <p className="mt-2 text-body-md text-on-surface-variant">{CLIENTE.descripcion}</p>
-          </div>
-          <Enlace red="LinkedIn" url={CLIENTE.linkedin} persona={CLIENTE.nombre} />
-        </div>
       </Modal>
     </div>
   )
