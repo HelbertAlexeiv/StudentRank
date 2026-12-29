@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Archive, BookOpen, Check, Plus, Users, X } from 'lucide-react'
+import { Archive, BookOpen, Check, Plus, Users } from 'lucide-react'
 import { api } from '@/api/cliente'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
-import Campo from '@/components/Campo'
+import ModalNuevoCurso from '@/components/ModalNuevoCurso'
 import Tarjeta from '@/components/Tarjeta'
 
 const ACENTOS_CURSO = {
@@ -26,15 +26,10 @@ const ICONOS_CURSO = {
 function Cursos() {
   const location = useLocation()
   const [cursos, setCursos] = useState([])
-  const [nombre, setNombre] = useState('')
-  const [semestre, setSemestre] = useState('')
-  const [descripcion, setDescripcion] = useState('')
-  const [color, setColor] = useState('verde')
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const activos = cursos.filter((curso) => !curso.archivado)
   const archivados = cursos.filter((curso) => curso.archivado)
   const [cargando, setCargando] = useState(true)
-  const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState(location.state?.mensaje || '')
 
@@ -47,39 +42,15 @@ function Cursos() {
     return () => { activo = false }
   }, [])
 
-  async function crear(evento) {
-    evento.preventDefault()
+  function agregarCurso(curso) {
+    setCursos((actuales) => [curso, ...actuales])
+    setMensaje(`Se creó el curso ${curso.nombre}.`)
+  }
+
+  function abrirFormulario() {
     setError('')
     setMensaje('')
-    const nombreLimpio = nombre.trim()
-    const semestreLimpio = semestre.trim()
-    if (cursos.some((curso) =>
-      curso.nombre.trim().toLowerCase() === nombreLimpio.toLowerCase()
-      && curso.semestre.trim().toLowerCase() === semestreLimpio.toLowerCase(),
-    )) {
-      setError('Ya existe un curso con ese nombre y semestre.')
-      return
-    }
-    setGuardando(true)
-    try {
-      const curso = await api.post('/cursos/', {
-        nombre: nombreLimpio,
-        semestre: semestreLimpio,
-        descripcion: descripcion.trim(),
-        color,
-      })
-      setCursos((actuales) => [curso, ...actuales])
-      setNombre('')
-      setSemestre('')
-      setDescripcion('')
-      setColor('verde')
-      setFormularioAbierto(false)
-      setMensaje(`Se creó el curso ${curso.nombre}.`)
-    } catch (fallo) {
-      setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
-    } finally {
-      setGuardando(false)
-    }
+    setFormularioAbierto(true)
   }
 
   return (
@@ -99,33 +70,25 @@ function Cursos() {
               <p className="text-label-sm text-on-surface-variant">Archivados</p><p className="font-headline text-title-lg">{archivados.length}</p>
             </div>
           </div>
-          <Boton onClick={() => { setFormularioAbierto(!formularioAbierto); setError('') }}>
-            {formularioAbierto ? <X className="size-4" /> : <Plus className="size-4" />}
-            {formularioAbierto ? 'Cerrar formulario' : 'Crear curso'}
+          <Boton onClick={abrirFormulario}>
+            <Plus className="size-4" aria-hidden="true" /> Crear curso
           </Boton>
         </div>
       </header>
       <AvisoAccion mensaje={mensaje} error={error} />
-      {formularioAbierto && <Tarjeta titulo="Nuevo curso" acciones={<BookOpen className="size-5 text-primary" aria-hidden="true" />}>
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={crear}>
-          <Campo etiqueta="Nombre del curso" maxLength={100} required value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Cálculo Diferencial" />
-          <Campo etiqueta="Semestre" maxLength={20} required value={semestre} onChange={(e) => setSemestre(e.target.value)} placeholder="2026-2" />
-          <Campo como="select" etiqueta="Color identificador" value={color} onChange={(e) => setColor(e.target.value)}>
-            <option value="verde">Verde</option><option value="azul">Azul</option><option value="violeta">Violeta</option><option value="naranja">Naranja</option><option value="rojo">Rojo</option>
-          </Campo>
-          <Campo como="textarea" etiqueta="Descripción" className="sm:col-span-2" rows={2} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <Boton variante="secundario" onClick={() => setFormularioAbierto(false)}>Cancelar</Boton>
-            <Boton type="submit" cargando={guardando}><Plus className="size-4" /> Guardar curso</Boton>
-          </div>
-        </form>
-      </Tarjeta>}
+      <ModalNuevoCurso
+        abierto={formularioAbierto}
+        cursos={cursos}
+        onCerrar={() => setFormularioAbierto(false)}
+        onCreado={agregarCurso}
+        onError={setError}
+      />
       {cargando ? <p className="py-8 text-on-surface-variant">Cargando cursos…</p> : cursos.length === 0 ? (
         <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
           <BookOpen className="mx-auto size-8 text-primary" />
           <h2 className="mt-3 font-headline text-title-lg">Aún no tienes cursos</h2>
           <p className="mt-1 text-body-md text-on-surface-variant">Crea tu primer curso para invitar grupos.</p>
-          <Boton className="mt-4" onClick={() => setFormularioAbierto(true)}><Plus className="size-4" /> Crear primer curso</Boton>
+          <Boton className="mt-4" onClick={abrirFormulario}><Plus className="size-4" /> Crear primer curso</Boton>
         </div>
       ) : (
         <section>
