@@ -10,6 +10,7 @@ import { X } from 'lucide-react'
  * </Modal>
  *
  * Se cierra con la X o Escape, no al hacer clic fuera, para no perder lo escrito.
+ * Si no cabe en la pantalla, solo se desplaza el contenido: título, X y acciones quedan fijos.
  * El contenido se desmonta al cerrar, así que un formulario vuelve a empezar vacío.
  */
 function Modal({ abierto, titulo, onCerrar, acciones, children }) {
@@ -33,15 +34,17 @@ function Modal({ abierto, titulo, onCerrar, acciones, children }) {
         // El navegador puede cerrarlo por su cuenta; así el estado no queda desfasado.
         if (abierto) onCerrar()
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-lg bg-surface-container-lowest p-6 text-on-surface shadow-xl backdrop:bg-on-surface/50"
+      // `open:flex` y no `flex`: este último dejaría visible la ventana cerrada.
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-lg bg-surface-container-lowest text-on-surface shadow-xl backdrop:bg-on-surface/50 open:flex"
     >
       {abierto && (
         <>
-          <h2 id={idTitulo} className="pr-10 font-headline text-headline-md">
+          <h2 id={idTitulo} className="shrink-0 pt-6 pr-16 pb-3 pl-6 font-headline text-headline-md">
             {titulo}
           </h2>
-          <div className="mt-4">{children}</div>
-          {acciones && <div className="mt-6 flex flex-wrap justify-end gap-2">{acciones}</div>}
+          {/* El relleno evita que se recorte el borde de foco de lo que está en la orilla. */}
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-1 pb-6">{children}</div>
+          {acciones && <div className="flex shrink-0 flex-wrap justify-end gap-2 px-6 pb-6">{acciones}</div>}
           {/* Va al final para que el foco inicial caiga en el contenido y no en la X. */}
           <button
             type="button"

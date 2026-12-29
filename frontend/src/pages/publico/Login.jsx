@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { ArrowRight, ClipboardCheck, Eye, EyeOff, Play, Trophy, Users } from 'lucide-react'
+import { AlertCircle, ClipboardCheck, Eye, EyeOff, Trophy, Users } from 'lucide-react'
 import AcercaProyecto from '@/components/AcercaProyecto'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
@@ -8,13 +8,16 @@ import Campo from '@/components/Campo'
 import LogoAnimado from '@/components/LogoAnimado'
 import { useAuth } from '@/auth-context'
 
-const ESTILO_CAMPO = '[&_input]:min-h-11 [&_input]:rounded-md [&_input]:border-outline-variant sm:[&_input]:text-body-md'
+const ESTILO_CAMPO = '[&_input]:min-h-11 [&_input]:rounded-md sm:[&_input]:text-body-md'
 
 const PASOS = [
   { icono: Users, texto: 'Resuelve retos en grupo' },
   { icono: Trophy, texto: 'Compite en el ranking' },
   { icono: ClipboardCheck, texto: 'Consulta tus notas' },
 ]
+
+const ESTILO_ENLACE =
+  'rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function Login() {
   const { usuario, iniciarSesion } = useAuth()
@@ -43,7 +46,7 @@ function Login() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col bg-surface-container-low lg:grid lg:grid-cols-[1fr_1.07fr]">
+    <main className="flex min-h-dvh flex-col bg-surface-container-lowest lg:grid lg:grid-cols-[1fr_1.07fr]">
       <header className="flex items-center justify-center gap-3 bg-primary py-4.5 text-on-primary lg:hidden">
         <span className="flex size-11 items-center justify-center rounded-md bg-white p-1.5 shadow-md shadow-black/15">
           <LogoAnimado className="h-full" />
@@ -73,16 +76,16 @@ function Login() {
         </div>
       </aside>
 
-      <section className="flex flex-1 flex-col items-center px-5 py-6 sm:px-8 lg:min-h-dvh lg:justify-center lg:py-8">
-        <AvisoAccion mensaje={location.state?.mensaje} error={error} />
+      <section className="flex flex-1 flex-col items-center px-6 py-8 sm:px-10 lg:justify-center">
+        <AvisoAccion mensaje={location.state?.mensaje} />
 
-        <div className="w-full max-w-[26.25rem] rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5.5 shadow-xl shadow-on-surface/5 sm:p-8 lg:rounded-lg">
-          <h1 className="font-headline text-2xl font-bold">Inicia sesión</h1>
-          <p className="mt-2 text-body-md text-on-surface-variant">
-            Ingresa con la cuenta de tu grupo o docente para ver tus cursos y retos.
+        <div className="w-full max-w-sm">
+          <h1 className="font-headline text-headline-lg lg:text-display-lg">Inicia sesión</h1>
+          <p className="mt-2 text-body-lg text-on-surface-variant">
+            Usa la cuenta de tu grupo o la de docente.
           </p>
 
-          <form className="mt-6" onSubmit={enviar}>
+          <form className="mt-8" onSubmit={enviar}>
             <Campo
               etiqueta="Correo electrónico"
               name="email"
@@ -100,10 +103,10 @@ function Login() {
               name="password"
               type={verPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              placeholder="Escribe tu contraseña"
               required
               sinAsterisco
-              className={`mt-4 ${ESTILO_CAMPO}`}
+              // Edge agrega su propio botón para ver la contraseña; ya está el nuestro.
+              className={`mt-4 [&_input::-ms-reveal]:hidden ${ESTILO_CAMPO}`}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               accion={
@@ -117,36 +120,35 @@ function Login() {
                 </button>
               }
             />
-            <div className="mt-2 flex justify-end">
-              <Link className="text-label-sm font-semibold text-primary hover:underline" to="/recuperar">¿Olvidaste tu contraseña?</Link>
-            </div>
-            <Boton type="submit" cargando={cargando} className="mt-4 min-h-11 w-full rounded-md!">
+            <p className="mt-2 text-right text-body-md">
+              <Link className={ESTILO_ENLACE} to="/recuperar">¿Olvidaste tu contraseña?</Link>
+            </p>
+
+            {/* El error se queda junto al formulario hasta el siguiente intento. */}
+            {error && (
+              <div role="alert" className="mt-4 flex items-start gap-3 rounded-md bg-error-container p-3 text-body-md text-on-error-container">
+                <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
+                <p>{error}</p>
+              </div>
+            )}
+
+            <Boton type="submit" cargando={cargando} className="mt-5 min-h-12 w-full rounded-md!">
               Ingresar
-              <ArrowRight className="size-4" aria-hidden="true" />
             </Boton>
           </form>
 
-          <div className="mt-5 rounded-md border border-outline-variant/50 bg-surface-container-low/60 p-3 text-center">
-            <p className="text-label-sm text-on-surface-variant">¿Tu grupo todavía no tiene cuenta?</p>
-            <Link className="mt-1 inline-flex items-center gap-1 text-label-lg text-primary hover:underline" to="/registro">
-              Crear cuenta de grupo <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
+          <div className="mt-8 space-y-3 border-t border-outline-variant pt-6 text-body-md text-on-surface-variant">
+            <p>
+              ¿Tu grupo no tiene cuenta? <Link className={ESTILO_ENLACE} to="/registro">Crear cuenta de grupo</Link>
+            </p>
+            <p>
+              ¿Quieres ver cómo funciona? <Link className={ESTILO_ENLACE} to="/demo">Abrir la demostración</Link>
+            </p>
           </div>
-
-          <div className="mt-4 flex items-center gap-3 text-label-sm text-on-surface-variant">
-            <span className="h-px flex-1 bg-outline-variant/60" aria-hidden="true" />
-            o solo mira cómo funciona
-            <span className="h-px flex-1 bg-outline-variant/60" aria-hidden="true" />
-          </div>
-          <Boton como={Link} variante="secundario" to="/demo" className="mt-4 w-full rounded-md! border-outline-variant! max-lg:text-on-surface">
-            <Play className="size-3.5 fill-current max-lg:text-primary" aria-hidden="true" />
-            Explorar la demostración
-          </Boton>
-          <p className="mt-2 text-center text-label-sm text-on-surface-variant">Sin cuenta · con datos simulados</p>
         </div>
 
-        <div className="mt-5 lg:hidden">
-          <AcercaProyecto variante="clara" texto="Acerca del equipo · Equipo y cliente" />
+        <div className="mt-10 lg:hidden">
+          <AcercaProyecto variante="clara" texto="Acerca del proyecto" />
         </div>
       </section>
     </main>
