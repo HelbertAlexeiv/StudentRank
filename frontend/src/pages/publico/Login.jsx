@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ArrowRight, ClipboardCheck, Eye, EyeOff, Play, Trophy, Users } from 'lucide-react'
-import logotipo from '@/assets/Logotipo.webp'
 import AcercaProyecto from '@/components/AcercaProyecto'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
@@ -44,7 +43,14 @@ function Login() {
   }
 
   return (
-    <main className="min-h-dvh bg-surface-container-low lg:grid lg:grid-cols-[1fr_1.07fr]">
+    <main className="flex min-h-dvh flex-col bg-surface-container-low lg:grid lg:grid-cols-[1fr_1.07fr]">
+      <header className="flex items-center justify-center gap-3 bg-primary py-4.5 text-on-primary lg:hidden">
+        <span className="flex size-11 items-center justify-center rounded-md bg-white p-1.5 shadow-md shadow-black/15">
+          <LogoAnimado className="h-full" />
+        </span>
+        <p className="font-headline text-headline-md font-bold">StudentRank</p>
+      </header>
+
       <aside className="hidden flex-col items-center bg-primary bg-[radial-gradient(circle_at_10%_15%,rgb(255_255_255/0.06),transparent_45%),radial-gradient(circle_at_85%_90%,rgb(255_255_255/0.06),transparent_45%)] p-10 text-center text-on-primary lg:flex">
         <div className="flex w-full flex-1 flex-col items-center justify-center">
           <span className="flex size-56 items-center justify-center rounded-[3.75rem] bg-white p-6 shadow-xl shadow-black/15">
@@ -67,11 +73,10 @@ function Login() {
         </div>
       </aside>
 
-      <section className="flex min-h-dvh flex-col items-center justify-center px-5 py-8 sm:px-8">
-        <img src={logotipo} alt="StudentRank" className="mb-8 h-6 w-auto lg:hidden" />
+      <section className="flex flex-1 flex-col items-center px-5 py-6 sm:px-8 lg:min-h-dvh lg:justify-center lg:py-8">
         <AvisoAccion mensaje={location.state?.mensaje} error={error} />
 
-        <div className="w-full max-w-[26.25rem] rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-xl shadow-on-surface/5 sm:p-8">
+        <div className="w-full max-w-[26.25rem] rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5.5 shadow-xl shadow-on-surface/5 sm:p-8 lg:rounded-lg">
           <h1 className="font-headline text-2xl font-bold">Inicia sesión</h1>
           <p className="mt-2 text-body-md text-on-surface-variant">
             Ingresa con la cuenta de tu grupo o docente para ver tus cursos y retos.
@@ -133,11 +138,15 @@ function Login() {
             o solo mira cómo funciona
             <span className="h-px flex-1 bg-outline-variant/60" aria-hidden="true" />
           </div>
-          <Boton como={Link} variante="secundario" to="/demo" className="mt-4 w-full rounded-md! border-outline-variant!">
-            <Play className="size-3.5 fill-current" aria-hidden="true" />
+          <Boton como={Link} variante="secundario" to="/demo" className="mt-4 w-full rounded-md! border-outline-variant! max-lg:text-on-surface">
+            <Play className="size-3.5 fill-current max-lg:text-primary" aria-hidden="true" />
             Explorar la demostración
           </Boton>
           <p className="mt-2 text-center text-label-sm text-on-surface-variant">Sin cuenta · con datos simulados</p>
+        </div>
+
+        <div className="mt-5 lg:hidden">
+          <AcercaProyecto variante="clara" texto="Acerca del equipo · Equipo y cliente" />
         </div>
       </section>
     </main>

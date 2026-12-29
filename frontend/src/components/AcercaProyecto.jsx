@@ -6,12 +6,20 @@ import Modal from '@/components/Modal'
 const EQUIPO = []
 const CLIENTE = ''
 
+const VARIANTES = {
+  verde: 'border-white/25 text-white/85 hover:bg-white/10 hover:text-white focus-visible:outline-white',
+  clara: 'border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-primary focus-visible:outline-primary',
+}
+
 /**
- * Botón sobre fondo verde que abre la información del proyecto.
+ * Botón que abre la información del proyecto.
  *
  * <AcercaProyecto />
+ * <AcercaProyecto variante="clara" texto="Acerca del equipo" />
+ *
+ * `variante`: verde (sobre fondo verde) | clara (sobre fondo claro).
  */
-function AcercaProyecto() {
+function AcercaProyecto({ variante = 'verde', texto = 'Equipo y cliente · Acerca del proyecto' }) {
   const [abierto, setAbierto] = useState(false)
 
   return (
@@ -21,10 +29,10 @@ function AcercaProyecto() {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setAbierto(true)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-label-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-label-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${VARIANTES[variante]}`}
       >
         <Info className="size-4" aria-hidden="true" />
-        Equipo y cliente · Acerca del proyecto
+        {texto}
       </button>
 
       <Modal abierto={abierto} titulo="Acerca del proyecto" onCerrar={() => setAbierto(false)}>
