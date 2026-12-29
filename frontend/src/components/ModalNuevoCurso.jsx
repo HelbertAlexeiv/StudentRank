@@ -1,18 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { api } from '@/api/cliente'
 import Boton from '@/components/Boton'
 import Campo from '@/components/Campo'
 import Modal from '@/components/Modal'
-
-// `marca` es el color del chulo, con contraste suficiente sobre cada fondo.
-const COLORES = [
-  { valor: 'verde', nombre: 'Verde', fondo: 'bg-emerald-600', marca: 'text-white' },
-  { valor: 'azul', nombre: 'Azul', fondo: 'bg-sky-600', marca: 'text-white' },
-  { valor: 'violeta', nombre: 'Violeta', fondo: 'bg-violet-600', marca: 'text-white' },
-  { valor: 'naranja', nombre: 'Naranja', fondo: 'bg-orange-500', marca: 'text-on-surface' },
-  { valor: 'rojo', nombre: 'Rojo', fondo: 'bg-rose-600', marca: 'text-white' },
-]
+import SelectorColor from '@/components/SelectorColor'
 
 const VACIO = { nombre: '', semestre: '', color: 'verde', descripcion: '' }
 
@@ -34,7 +26,6 @@ function ModalNuevoCurso({ abierto, cursos, onCerrar, onCreado, onError }) {
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
   const sigueAbierto = useRef(abierto)
-  const colorElegido = COLORES.find((color) => color.valor === datos.color)
 
   useEffect(() => {
     sigueAbierto.current = abierto
@@ -130,34 +121,7 @@ function ModalNuevoCurso({ abierto, cursos, onCerrar, onCreado, onError }) {
           error={errores.semestre}
           onChange={(e) => cambiar('semestre', e.target.value)}
         />
-        <fieldset>
-          <legend className="mb-1 text-label-lg">
-            Color identificador:{' '}
-            <span className="text-on-surface-variant">{colorElegido.nombre}</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {COLORES.map((color) => (
-              <label key={color.valor} className="relative cursor-pointer">
-                <input
-                  type="radio"
-                  name="color"
-                  value={color.valor}
-                  checked={datos.color === color.valor}
-                  onChange={() => cambiar('color', color.valor)}
-                  className="peer sr-only"
-                />
-                <span className="flex size-11 items-center justify-center rounded-full border-2 border-transparent p-1 peer-checked:border-on-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
-                  <span className={`flex size-full items-center justify-center rounded-full ${color.fondo}`}>
-                    {datos.color === color.valor && (
-                      <Check className={`size-4 ${color.marca}`} aria-hidden="true" />
-                    )}
-                  </span>
-                </span>
-                <span className="sr-only">{color.nombre}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <SelectorColor valor={datos.color} onCambiar={(color) => cambiar('color', color)} />
         <Campo
           como="textarea"
           etiqueta="Descripción (opcional)"

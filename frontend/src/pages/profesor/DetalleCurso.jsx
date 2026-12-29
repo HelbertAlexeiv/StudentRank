@@ -1,71 +1,86 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowDownToLine, ArrowLeft, Clipboard, KeyRound, Plus, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ArrowDownToLine, ArrowLeft, Clipboard, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { api } from '@/api/cliente'
+import { COLORES_CURSO } from '@/colores-curso'
 import AvisoAccion from '@/components/AvisoAccion'
 import Boton from '@/components/Boton'
-import Campo from '@/components/Campo'
+import EtiquetaEstado from '@/components/EtiquetaEstado'
+import ModalEditarCurso from '@/components/ModalEditarCurso'
+import ModalInscribirGrupo from '@/components/ModalInscribirGrupo'
 import Tarjeta from '@/components/Tarjeta'
+
+const MAX_GRUPOS = 15
+
+const fecha = (valor) => new Date(valor).toLocaleString('es-CO', {
+  timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short',
+})
+
+function plazo(reto) {
+  if (reto.estado === 'BORRADOR') return 'sin publicar'
+  if (reto.estado === 'PROGRAMADO') return `abre el ${fecha(reto.fecha_inicio)}`
+  if (reto.estado === 'ABIERTO') return `cierra el ${fecha(reto.fecha_fin)}`
+  return `cerró el ${fecha(reto.fecha_fin)}`
+}
+
+// El botón de cada actividad depende de su estado en este curso (RF-19).
+function accionReto(reto, cursoId) {
+  if (reto.estado === 'BORRADOR' || reto.estado === 'PROGRAMADO') {
+    return { texto: 'Editar', ruta: `/profesor/actividades/${reto.id}` }
+  }
+  if (reto.estado === 'RANKING_PUBLICADO') {
+    return { texto: 'Ver ranking', ruta: `/profesor/rankings/${cursoId}/${reto.id}` }
+  }
+  return { texto: 'Ver envíos', ruta: `/profesor/actividades/${reto.id}/envios?curso=${cursoId}` }
+}
 
 function DetalleCurso() {
   const { cursoId } = useParams()
   const navigate = useNavigate()
+  const [parametros, setParametros] = useSearchParams()
+  const pestana = parametros.get('ver') === 'grupos' ? 'grupos' : 'actividades'
   const [curso, setCurso] = useState(null)
-  const [formCurso, setFormCurso] = useState({ nombre: '', semestre: '', descripcion: '', color: 'verde' })
   const [retos, setRetos] = useState([])
   const [grupos, setGrupos] = useState([])
-  const [grupoId, setGrupoId] = useState('')
-  const [mostrarInscripcion, setMostrarInscripcion] = useState(false)
+  const [modal, setModal] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
 
-  async function cargar() {
-    try {
-      const [cursoData, retosData, gruposData] = await Promise.all([
-        api.get(`/cursos/${cursoId}/`),
-        api.get(`/cursos/${cursoId}/retos/`),
-        api.get('/grupos/'),
-      ])
-      setCurso(cursoData)
-      setFormCurso({ nombre: cursoData.nombre, semestre: cursoData.semestre, descripcion: cursoData.descripcion, color: cursoData.color })
-      setRetos(retosData)
-      setGrupos(gruposData)
-    } catch (fallo) {
-      setError(fallo.message)
-    } finally {
-      setCargando(false)
-    }
-  }
+  const cargar = useCallback(() => Promise.all([
+    api.get(`/cursos/${cursoId}/`),
+    api.get(`/cursos/${cursoId}/retos/`),
+    api.get('/grupos/'),
+  ]), [cursoId])
+
+  const mostrar = useCallback(([cursoData, retosData, gruposData]) => {
+    setCurso(cursoData)
+    setRetos(retosData)
+    setGrupos(gruposData)
+  }, [])
 
   useEffect(() => {
     let activo = true
-    Promise.all([
-      api.get(`/cursos/${cursoId}/`),
-      api.get(`/cursos/${cursoId}/retos/`),
-      api.get('/grupos/'),
-    ])
-      .then(([cursoData, retosData, gruposData]) => {
-        if (!activo) return
-        setCurso(cursoData)
-        setFormCurso({
-          nombre: cursoData.nombre,
-          semestre: cursoData.semestre,
-          descripcion: cursoData.descripcion,
-          color: cursoData.color,
-        })
-        setRetos(retosData)
-        setGrupos(gruposData)
-      })
+    cargar()
+      .then((datos) => { if (activo) mostrar(datos) })
       .catch((fallo) => { if (activo) setError(fallo.message) })
       .finally(() => { if (activo) setCargando(false) })
     return () => { activo = false }
-  }, [cursoId])
+  }, [cargar, mostrar])
+
+  function limpiarAvisos() {
+    setError('')
+    setMensaje('')
+  }
+
+  function abrir(nombre) {
+    limpiarAvisos()
+    setModal(nombre)
+  }
 
   async function gestionarCodigo(accion) {
     if (accion === 'regenerar' && !window.confirm('¿Regenerar el código? El actual dejará de funcionar.')) return
-    setError('')
-    setMensaje('')
+    limpiarAvisos()
     try {
       setCurso(await api.post(`/cursos/${cursoId}/codigo/`, { accion }))
       setMensaje({ regenerar: 'Código regenerado.', activar: 'Código activado.', desactivar: 'Código desactivado.' }[accion])
@@ -74,52 +89,35 @@ function DetalleCurso() {
     }
   }
 
-  async function guardarCurso(evento) {
-    evento.preventDefault()
-    setError('')
-    setMensaje('')
-    try {
-      const actualizado = await api.patch(`/cursos/${cursoId}/`, formCurso)
-      setCurso(actualizado)
-      setMensaje('Los datos del curso se guardaron.')
-    } catch (fallo) {
-      setError(fallo.message)
-    }
+  function copiarCodigo() {
+    limpiarAvisos()
+    navigator.clipboard.writeText(curso.codigo_invitacion)
+      .then(() => setMensaje('Código copiado.'))
+      .catch(() => setError('No se pudo copiar el código.'))
   }
 
+  function cursoGuardado(actualizado) {
+    setCurso(actualizado)
+    setMensaje('Los datos del curso se guardaron.')
+  }
+
+  // Devuelve false si se cancela; los fallos los muestra la ventana que lo llama.
   async function archivarCurso() {
-    if (!window.confirm(`¿${curso.archivado ? 'Reactivar' : 'Archivar'} ${curso.nombre}?`)) return
-    setError('')
-    setMensaje('')
-    try {
-      let actualizado
-      if (curso.archivado) {
-        actualizado = await api.patch(`/cursos/${cursoId}/`, { archivado: false })
-      } else {
-        await api.delete(`/cursos/${cursoId}/`)
-        actualizado = { ...curso, archivado: true }
-      }
-      setCurso(actualizado)
-      const mensaje = curso.archivado ? 'Curso reactivado.' : 'Curso archivado.'
-      setMensaje(mensaje)
-      if (!curso.archivado) {
-        navigate('/profesor/cursos', { replace: true, state: { mensaje } })
-      }
-    } catch (fallo) {
-      setError(fallo.message)
+    if (!window.confirm(`¿${curso.archivado ? 'Reactivar' : 'Archivar'} ${curso.nombre}?`)) return false
+    if (curso.archivado) {
+      setCurso(await api.patch(`/cursos/${cursoId}/`, { archivado: false }))
+      setMensaje('Curso reactivado.')
+    } else {
+      await api.delete(`/cursos/${cursoId}/`)
+      navigate('/profesor/cursos', { replace: true, state: { mensaje: 'Curso archivado.' } })
     }
+    return true
   }
 
-  async function inscribir(evento) {
-    evento.preventDefault()
-    setError('')
-    setMensaje('')
+  async function grupoInscrito() {
+    setMensaje('Grupo inscrito en el curso.')
     try {
-      await api.post(`/cursos/${cursoId}/grupos/`, { grupo: Number(grupoId) })
-      setGrupoId('')
-      setMostrarInscripcion(false)
-      setMensaje('Grupo inscrito en el curso.')
-      await cargar()
+      mostrar(await cargar())
     } catch (fallo) {
       setError(fallo.message)
     }
@@ -127,8 +125,7 @@ function DetalleCurso() {
 
   async function retirar(grupo) {
     if (!window.confirm(`¿Retirar a ${grupo.nombre} de ${curso.nombre}?`)) return
-    setError('')
-    setMensaje('')
+    limpiarAvisos()
     try {
       await api.delete(`/cursos/${cursoId}/grupos/${grupo.id}/`)
       setCurso((actual) => ({
@@ -161,85 +158,143 @@ function DetalleCurso() {
 
   const gruposInscritos = curso.grupos || []
   const gruposDisponibles = grupos.filter((grupo) => !gruposInscritos.some((item) => item.id === grupo.id))
+  const cupos = Math.max(MAX_GRUPOS - curso.total_grupos, 0)
+  const color = COLORES_CURSO.find((item) => item.valor === curso.color) ?? COLORES_CURSO[0]
+  const estadoCodigo = curso.archivado ? 'Sin inscripciones: curso archivado'
+    : cupos === 0 ? 'Curso lleno' : 'Activo'
+  const motivoSinInscribir = curso.archivado ? 'El curso está archivado.'
+    : cupos === 0 ? 'El curso ya tiene 15 grupos.'
+      : gruposDisponibles.length === 0 ? 'No hay grupos disponibles para inscribir.' : ''
 
   return (
-    <div className="space-y-7">
-      <Link to="/profesor/cursos" className="inline-flex items-center gap-2 text-label-lg text-primary hover:underline"><ArrowLeft className="size-4" /> Volver a cursos</Link>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">{curso.semestre}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="font-headline text-headline-lg">{curso.nombre}</h1>
-            {curso.archivado && <span className="rounded-full bg-surface-container-high px-3 py-1 text-label-sm text-on-surface-variant">Archivado</span>}
-          </div>
-          <p className="mt-2 max-w-2xl text-body-md text-on-surface-variant">{curso.descripcion || 'Administra aquí los grupos y actividades de la asignatura.'}</p>
+    <div className="space-y-6">
+      <Link to="/profesor/cursos" className="inline-flex min-h-11 items-center gap-2 text-label-lg text-primary hover:underline"><ArrowLeft className="size-4" aria-hidden="true" /> Mis cursos</Link>
+
+      <header className={`rounded-lg border border-t-6 border-outline-variant bg-surface-container-lowest p-4 sm:p-6 ${color.acento}`}>
+        <p className="text-label-sm font-semibold uppercase tracking-wide text-primary">Semestre {curso.semestre}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          <h1 className="font-headline text-headline-lg wrap-break-word">{curso.nombre}</h1>
+          {curso.archivado && <span className="rounded-full bg-surface-container-high px-3 py-1 text-label-sm text-on-surface-variant">Archivado</span>}
         </div>
-        <Boton variante="secundario" onClick={exportar}><ArrowDownToLine className="size-4" /> Exportar notas</Boton>
+        {curso.descripcion && <p className="mt-2 max-w-2xl text-body-md text-on-surface-variant">{curso.descripcion}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Boton variante="secundario" onClick={() => abrir('editar')}><Pencil className="size-4" aria-hidden="true" /> Editar curso</Boton>
+          <Boton variante="secundario" onClick={exportar}><ArrowDownToLine className="size-4" aria-hidden="true" /> Exportar notas</Boton>
+        </div>
       </header>
+
       <AvisoAccion mensaje={mensaje} error={error} />
-      <Tarjeta titulo="Datos del curso">
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={guardarCurso}>
-          <Campo etiqueta="Nombre" maxLength={100} required value={formCurso.nombre} onChange={(e) => setFormCurso({ ...formCurso, nombre: e.target.value })} />
-          <Campo etiqueta="Semestre" maxLength={20} required value={formCurso.semestre} onChange={(e) => setFormCurso({ ...formCurso, semestre: e.target.value })} />
-          <Campo como="select" etiqueta="Color identificador" value={formCurso.color} onChange={(e) => setFormCurso({ ...formCurso, color: e.target.value })}>
-            <option value="verde">Verde</option><option value="azul">Azul</option><option value="violeta">Violeta</option><option value="naranja">Naranja</option><option value="rojo">Rojo</option>
-          </Campo>
-          <Campo como="textarea" etiqueta="Descripción" rows={2} className="sm:col-span-2" value={formCurso.descripcion} onChange={(e) => setFormCurso({ ...formCurso, descripcion: e.target.value })} />
-          <div className="flex flex-wrap justify-between gap-3 sm:col-span-2"><Boton variante={curso.archivado ? 'secundario' : 'peligro'} onClick={archivarCurso}>{curso.archivado ? 'Reactivar curso' : 'Archivar curso'}</Boton><Boton type="submit">Guardar datos</Boton></div>
-        </form>
-      </Tarjeta>
-      <Tarjeta titulo="Código de invitación" acciones={<KeyRound className="size-5 text-primary" />}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="font-mono text-headline-md tracking-widest">{curso.codigo_invitacion}</p>
-            <p className="mt-1 text-body-md text-on-surface-variant">{curso.archivado ? 'No admite inscripciones mientras el curso esté archivado' : !curso.codigo_activo ? 'Desactivado' : curso.total_grupos >= 15 ? 'Curso lleno: el código no admite más grupos' : 'Activo'} ·{curso.total_grupos} de 15 grupos inscritos</p>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {!curso.codigo_activo && !curso.archivado ? (
+          <section aria-labelledby="codigo-desactivado" className="overflow-hidden rounded-lg border-3 border-dashed border-outline bg-surface-dim">
+            <div className="flex items-center gap-3 bg-on-surface-variant px-4 py-4 text-surface-container-lowest sm:px-6">
+              <Lock className="size-6 shrink-0" aria-hidden="true" />
+              <h2 id="codigo-desactivado" className="font-headline text-title-lg">Código desactivado</h2>
+            </div>
+            <div className="space-y-3 p-4 sm:px-6 sm:pb-6">
+              <p className="font-mono text-headline-md tracking-widest break-all text-on-surface-variant line-through">{curso.codigo_invitacion}</p>
+              <p className="text-body-md">Los grupos no pueden inscribirse con este código.</p>
+              <div className="flex flex-wrap gap-2">
+                <Boton onClick={() => gestionarCodigo('activar')}>Activar código</Boton>
+                <Boton variante="secundario" onClick={() => gestionarCodigo('regenerar')}><RefreshCw className="size-4" aria-hidden="true" /> Regenerar</Boton>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <Tarjeta titulo="Código de invitación" acciones={<span className="text-label-sm text-on-surface-variant">{estadoCodigo}</span>}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-headline-md tracking-widest break-all">{curso.codigo_invitacion}</p>
+              {!curso.archivado && <Boton onClick={copiarCodigo}><Clipboard className="size-4" aria-hidden="true" /> Copiar</Boton>}
+            </div>
+            {!curso.archivado && <div className="mt-2 flex flex-wrap gap-2">
+              <Boton variante="texto" onClick={() => gestionarCodigo('regenerar')}><RefreshCw className="size-4" aria-hidden="true" /> Regenerar</Boton>
+              <Boton variante="texto" onClick={() => gestionarCodigo('desactivar')}>Desactivar</Boton>
+            </div>}
+          </Tarjeta>
+        )}
+        <Tarjeta titulo="Grupos inscritos" acciones={<span className="text-label-sm text-on-surface-variant">{curso.total_grupos} de {MAX_GRUPOS}</span>}>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-container-high" aria-hidden="true">
+            <div className="h-full bg-primary" style={{ width: `${Math.min(curso.total_grupos / MAX_GRUPOS, 1) * 100}%` }} />
           </div>
-          {!curso.archivado && <div className="flex flex-wrap gap-2">
-            <Boton variante="secundario" onClick={() => navigator.clipboard.writeText(curso.codigo_invitacion).then(() => setMensaje('Código copiado.')).catch(() => setError('No se pudo copiar el código.'))}><Clipboard className="size-4" /> Copiar</Boton>
-            <Boton variante="secundario" onClick={() => gestionarCodigo('regenerar')}><RefreshCw className="size-4" /> Regenerar</Boton>
-            <Boton variante="secundario" onClick={() => gestionarCodigo(curso.codigo_activo ? 'desactivar' : 'activar')}>{curso.codigo_activo ? 'Desactivar' : 'Activar'}</Boton>
-          </div>}
+          <p className="mt-2 text-body-md text-on-surface-variant">{cupos === 0 ? 'No quedan cupos' : cupos === 1 ? 'Queda 1 cupo' : `Quedan ${cupos} cupos`}</p>
+        </Tarjeta>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant">
+        <nav aria-label="Secciones del curso" className="flex gap-2">
+          {[['actividades', `Actividades (${retos.length})`], ['grupos', `Grupos (${curso.total_grupos})`]].map(([id, texto]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={pestana === id}
+              onClick={() => setParametros(id === 'grupos' ? { ver: id } : {}, { replace: true })}
+              className={`min-h-12 border-b-3 px-4 text-label-lg focus-visible:outline-2 focus-visible:outline-primary ${pestana === id ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}
+            >
+              {texto}
+            </button>
+          ))}
+        </nav>
+        <div className="pb-2">
+          {pestana === 'grupos' ? (
+            <Boton disabled={Boolean(motivoSinInscribir)} onClick={() => abrir('inscribir')}><Plus className="size-4" aria-hidden="true" /> Inscribir grupo</Boton>
+          ) : !curso.archivado && (
+            <Boton como={Link} to={`/profesor/actividades/nueva?curso=${curso.id}`}><Plus className="size-4" aria-hidden="true" /> Nueva actividad</Boton>
+          )}
         </div>
-      </Tarjeta>
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <Tarjeta
-          titulo={`Grupos inscritos (${curso.total_grupos}/15)`}
-          acciones={<Boton variante="secundario" disabled={curso.archivado || curso.total_grupos >= 15 || gruposDisponibles.length === 0} onClick={() => setMostrarInscripcion(!mostrarInscripcion)}><Plus className="size-4" /> {mostrarInscripcion ? 'Cerrar' : 'Inscribir grupo'}</Boton>}
-        >
-          {mostrarInscripcion && <form className="mb-4 flex flex-wrap items-end gap-2 rounded bg-surface-container-low p-3" onSubmit={inscribir}>
-            <Campo como="select" etiqueta="Grupo disponible" className="min-w-0 flex-1" value={grupoId} onChange={(e) => setGrupoId(e.target.value)} required>
-              <option value="">Selecciona un grupo</option>
-              {gruposDisponibles.map((grupo) => <option key={grupo.id} value={grupo.id}>{grupo.nombre}</option>)}
-            </Campo>
-            <Boton type="submit" disabled={curso.archivado || curso.total_grupos >= 15 || !grupoId}><Plus className="size-4" /> Inscribir</Boton>
-          </form>}
+      </div>
+
+      {pestana === 'actividades' ? (
+        retos.length ? (
+          <ul className="space-y-3">
+            {retos.map((reto) => {
+              const accion = accionReto(reto, curso.id)
+              return (
+                <li key={reto.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-4 sm:px-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link to={`/profesor/actividades/${reto.id}`} className="font-headline text-title-lg wrap-break-word hover:underline">{reto.titulo}</Link>
+                      <EtiquetaEstado estado={reto.estado} />
+                    </div>
+                    <p className="mt-1 text-body-md text-on-surface-variant">{reto.puntaje_total} puntos · {plazo(reto)}</p>
+                  </div>
+                  <Boton como={Link} variante="secundario" to={accion.ruta}>{accion.texto}</Boton>
+                </li>
+              )
+            })}
+          </ul>
+        ) : <p className="text-body-md text-on-surface-variant">Este curso todavía no tiene actividades.</p>
+      ) : (
+        <>
+          {motivoSinInscribir && <p className="text-body-md text-on-surface-variant">{motivoSinInscribir}</p>}
           {gruposInscritos.length ? (
-            <ul className="divide-y divide-outline-variant">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {gruposInscritos.map((grupo) => (
-                <li className="flex items-center justify-between gap-3 py-3" key={grupo.id}>
-                  <Link to={`/profesor/grupos/${grupo.id}`} className="text-label-lg text-primary hover:underline">{grupo.nombre}</Link>
-                  <Boton variante="texto" className="text-error" onClick={() => retirar(grupo)}>Retirar</Boton>
+                <li key={grupo.id} className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest py-2 pr-2 pl-4">
+                  <Link to={`/profesor/grupos/${grupo.id}`} className="min-w-0 text-label-lg text-primary wrap-break-word hover:underline">{grupo.nombre}</Link>
+                  <Boton variante="texto" className="text-error!" aria-label={`Retirar ${grupo.nombre}`} onClick={() => retirar(grupo)}>Retirar</Boton>
                 </li>
               ))}
             </ul>
           ) : <p className="text-body-md text-on-surface-variant">Todavía no hay grupos inscritos.</p>}
-        </Tarjeta>
-        <Tarjeta titulo="Actividades" acciones={!curso.archivado && <Boton como={Link} to={`/profesor/actividades/nueva?curso=${curso.id}`}><Plus className="size-4" /> Nueva actividad</Boton>}>
-          {retos.length ? (
-            <ul className="divide-y divide-outline-variant">
-              {retos.map((reto) => (
-                <li key={reto.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                  <div>
-                    <Link to={`/profesor/actividades/${reto.id}`} className="font-headline text-title-lg text-primary hover:underline">{reto.titulo}</Link>
-                    <p className="mt-1 text-body-md text-on-surface-variant">{reto.estado} · {reto.puntaje_total} puntos · hasta {new Date(reto.fecha_fin).toLocaleString('es-CO')}</p>
-                  </div>
-                  <Boton como={Link} variante="secundario" to={`/profesor/actividades/${reto.id}/envios?curso=${curso.id}`}>Ver envíos</Boton>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-body-md text-on-surface-variant">Este curso todavía no tiene actividades.</p>}
-        </Tarjeta>
-      </div>
+        </>
+      )}
+
+      <ModalEditarCurso
+        abierto={modal === 'editar'}
+        curso={curso}
+        onCerrar={() => setModal('')}
+        onGuardado={cursoGuardado}
+        onArchivar={archivarCurso}
+        onError={setError}
+      />
+      <ModalInscribirGrupo
+        abierto={modal === 'inscribir'}
+        cursoId={cursoId}
+        grupos={gruposDisponibles}
+        onCerrar={() => setModal('')}
+        onInscrito={grupoInscrito}
+      />
     </div>
   )
 }
