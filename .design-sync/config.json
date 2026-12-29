@@ -1,0 +1,38 @@
+{
+  "pkg": "frontend",
+  "globalName": "StudentRank",
+  "shape": "package",
+  "buildCmd": "node .design-sync/build.mjs",
+  "cssEntry": "dist/ds.css",
+  "readmeHeader": ".design-sync/conventions.md",
+  "componentSrcMap": {
+    "AcercaProyecto": "src/components/AcercaProyecto.jsx",
+    "AvisoAccion": "src/components/AvisoAccion.jsx",
+    "Boton": "src/components/Boton.jsx",
+    "Campo": "src/components/Campo.jsx",
+    "EtiquetaEstado": "src/components/EtiquetaEstado.jsx",
+    "LogoAnimado": "src/components/LogoAnimado.jsx",
+    "Modal": "src/components/Modal.jsx",
+    "Tabla": "src/components/Tabla.jsx",
+    "Tarjeta": "src/components/Tarjeta.jsx"
+  },
+  "dtsPropsFor": {
+    "AcercaProyecto": "variante?: 'verde' | 'clara'; texto?: string;",
+    "AvisoAccion": "mensaje?: string; error?: string;",
+    "Boton": "como?: React.ElementType; variante?: 'primario' | 'secundario' | 'texto' | 'peligro'; cargando?: boolean; disabled?: boolean; type?: 'button' | 'submit' | 'reset'; onClick?: (evento: React.MouseEvent) => void; href?: string; to?: string; className?: string; children?: React.ReactNode;",
+    "Campo": "como?: 'input' | 'textarea' | 'select'; etiqueta: React.ReactNode; ayuda?: React.ReactNode; error?: string; id?: string; required?: boolean; accion?: React.ReactNode; sinAsterisco?: boolean; className?: string; type?: string; name?: string; value?: string; defaultValue?: string; placeholder?: string; disabled?: boolean; rows?: number; onChange?: (evento: React.ChangeEvent<any>) => void; children?: React.ReactNode;",
+    "EtiquetaEstado": "estado: 'BORRADOR' | 'PROGRAMADO' | 'ABIERTO' | 'CERRADO' | 'CALIFICADO' | 'RANKING_PUBLICADO';",
+    "LogoAnimado": "className?: string;",
+    "Modal": "abierto: boolean; titulo: React.ReactNode; onCerrar: () => void; acciones?: React.ReactNode; children?: React.ReactNode;",
+    "Tabla": "descripcion: string; columnas: Array<{ clave: string; titulo: React.ReactNode; numerica?: boolean; celda?: (fila: any) => React.ReactNode }>; filas: any[]; claveFila?: string; vacio?: React.ReactNode;",
+    "Tarjeta": "titulo?: React.ReactNode; acciones?: React.ReactNode; className?: string; children?: React.ReactNode;"
+  },
+  "overrides": {
+    "Modal": { "cardMode": "single", "viewport": "640x420" },
+    "AvisoAccion": { "cardMode": "single", "viewport": "640x200" },
+    "AcercaProyecto": { "cardMode": "column" },
+    "Tabla": { "cardMode": "column" },
+    "Tarjeta": { "cardMode": "column" },
+    "Campo": { "cardMode": "column" }
+  }
+}
