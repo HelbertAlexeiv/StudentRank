@@ -23,7 +23,7 @@
     "Campo": "como?: 'input' | 'textarea' | 'select'; etiqueta: React.ReactNode; ayuda?: React.ReactNode; error?: string; id?: string; required?: boolean; accion?: React.ReactNode; sinAsterisco?: boolean; className?: string; type?: string; name?: string; value?: string; defaultValue?: string; placeholder?: string; disabled?: boolean; rows?: number; onChange?: (evento: React.ChangeEvent<any>) => void; children?: React.ReactNode;",
     "EtiquetaEstado": "estado: 'BORRADOR' | 'PROGRAMADO' | 'ABIERTO' | 'CERRADO' | 'CALIFICADO' | 'RANKING_PUBLICADO';",
     "LogoAnimado": "className?: string;",
-    "Modal": "abierto: boolean; titulo: React.ReactNode; onCerrar: () => void; acciones?: React.ReactNode; children?: React.ReactNode;",
+    "Modal": "abierto: boolean; titulo: React.ReactNode; onCerrar: () => void; acciones?: React.ReactNode; ancho?: 'normal' | 'amplio'; children?: React.ReactNode;",
     "Tabla": "descripcion: string; columnas: Array<{ clave: string; titulo: React.ReactNode; numerica?: boolean; celda?: (fila: any) => React.ReactNode }>; filas: any[]; claveFila?: string; vacio?: React.ReactNode;",
     "Tarjeta": "titulo?: React.ReactNode; acciones?: React.ReactNode; className?: string; children?: React.ReactNode;"
   },
