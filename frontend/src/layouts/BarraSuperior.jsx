@@ -54,9 +54,10 @@ function BarraSuperior({ rol, IconoRol, enlaces, nombreUsuario }) {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3 sm:gap-6">
-          <Link to={enlaces[0].a} onClick={cerrarMenu} className="shrink-0">
-            <img src={isotipo} alt="StudentRank" className="h-9 w-auto sm:hidden" />
-            <img src={logotipo} alt="StudentRank" className="hidden h-5 w-auto sm:block" />
+          <Link to={enlaces[0].a} onClick={cerrarMenu} className="flex shrink-0 items-center gap-2">
+            <img src={isotipo} alt="StudentRank" className="h-9 w-auto" />
+            {/* En móvil no cabe junto al rol y los botones. */}
+            <img src={logotipo} alt="" className="hidden h-5 w-auto sm:block" />
           </Link>
 
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container px-4 py-1 text-label-sm text-on-secondary-container">
