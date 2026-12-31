@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Info } from 'lucide-react'
+import fotoHelbert from '@/assets/equipo/helbert-alexeiv.webp'
+import fotoCliente from '@/assets/equipo/jose-luis-garces.webp'
+import fotoLaura from '@/assets/equipo/laura-rosas.webp'
 import Boton from '@/components/Boton'
 import Modal from '@/components/Modal'
 
@@ -9,7 +12,7 @@ const REPOSITORIO = 'https://github.com/HelbertAlexeiv/StudentRank'
 const EQUIPO = [
   {
     nombre: 'Helbert Alexeiv',
-    iniciales: 'HA',
+    foto: fotoHelbert,
     rol: 'Desarrollo Full Stack',
     descripcion: 'Base del proyecto, cuentas, grupos y cursos, y despliegue en OCI y Vercel.',
     github: 'https://github.com/HelbertAlexeiv',
@@ -17,7 +20,7 @@ const EQUIPO = [
   },
   {
     nombre: 'Laura Rosas',
-    iniciales: 'LR',
+    foto: fotoLaura,
     rol: 'Desarrollo Full Stack',
     descripcion: 'Actividades, intentos y calificación, con sus pantallas para docentes y grupos.',
     github: 'https://github.com/LauraRosas10',
@@ -27,7 +30,7 @@ const EQUIPO = [
 
 const CLIENTE = {
   nombre: 'Jose Luis Garces-Bautista',
-  iniciales: 'JG',
+  foto: fotoCliente,
   rol: 'Profesor de tiempo completo · UIS',
   descripcion:
     'Profesor investigador con más de 15 años de experiencia docente y consultor en finanzas corporativas.',
@@ -47,10 +50,7 @@ const ICONOS = {
     'M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6h.1c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2ZM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2Zm1.8 13.1H3.5V9h3.6v11.5ZM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0Z',
 }
 
-const ESTILO_ENLACE =
-  'inline-flex size-9 items-center justify-center rounded border border-outline-variant/70 bg-surface-container-lowest text-on-surface transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-
-const ESTILO_SECCION = 'mt-4 border-b border-outline-variant/60 pb-1 font-headline text-title-lg'
+const ESTILO_TEXTO = 'text-body-md text-pretty text-on-surface-variant sm:text-body-lg'
 
 function Enlace({ red, url, persona }) {
   if (!url) return null
@@ -61,10 +61,22 @@ function Enlace({ red, url, persona }) {
       target="_blank"
       rel="noreferrer"
       aria-label={`${red} de ${persona} (se abre en otra pestaña)`}
-      className={ESTILO_ENLACE}
+      className="inline-flex min-h-11 items-center gap-2 rounded px-2 text-label-lg text-primary transition-colors hover:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       <Logo red={red} />
+      {red}
     </a>
+  )
+}
+
+// El margen negativo alinea el icono, y no su zona táctil, con el texto.
+function Enlaces({ nombre, github, linkedin }) {
+  return (
+    <div className="-ml-2 flex items-center gap-1">
+      <Enlace red="GitHub" url={github} persona={nombre} />
+      {github && linkedin && <span className="size-[3px] rounded-full bg-outline" aria-hidden="true" />}
+      <Enlace red="LinkedIn" url={linkedin} persona={nombre} />
+    </div>
   )
 }
 
@@ -76,25 +88,47 @@ function Logo({ red }) {
   )
 }
 
-function Persona({ nombre, iniciales, rol, descripcion, github, linkedin }) {
+function Foto({ src, nombre }) {
   return (
-    <div className="flex items-start gap-3 py-3">
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary-container/60 text-label-lg text-primary"
-        aria-hidden="true"
-      >
-        {iniciales}
-      </span>
-      {/* En móvil los enlaces van debajo del texto para no estrecharlo. */}
-      <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-body-lg font-semibold">{nombre}</p>
-          <p className="text-label-sm font-semibold text-primary">{rol}</p>
-          <p className="mt-1 text-body-md text-on-surface-variant">{descripcion}</p>
+    <img
+      src={src}
+      alt={`Foto de ${nombre}`}
+      className="size-16 shrink-0 rounded-full border-2 border-secondary-container object-cover sm:size-20"
+    />
+  )
+}
+
+function Autor({ nombre, foto, rol, descripcion, github, linkedin }) {
+  return (
+    <li className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0 sm:gap-3 sm:px-6 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+      <div className="flex items-center gap-4">
+        <Foto src={foto} nombre={nombre} />
+        <div className="min-w-0">
+          <h4 className="text-title-lg">{nombre}</h4>
+          <p className="text-label-lg text-primary">{rol}</p>
         </div>
-        <div className="mt-2 flex gap-2 sm:mt-0">
-          <Enlace red="GitHub" url={github} persona={nombre} />
-          <Enlace red="LinkedIn" url={linkedin} persona={nombre} />
+      </div>
+      <p className={ESTILO_TEXTO}>{descripcion}</p>
+      <div className="mt-auto">
+        <Enlaces nombre={nombre} github={github} linkedin={linkedin} />
+      </div>
+    </li>
+  )
+}
+
+function Cliente({ nombre, foto, rol, descripcion, github, linkedin }) {
+  return (
+    <div className="mt-5 border-y border-outline-variant py-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="font-headline text-title-lg">Cliente del proyecto</h3>
+        <p className={ESTILO_TEXTO}>{nombre}</p>
+      </div>
+      <div className="flex items-start gap-4">
+        <Foto src={foto} nombre={nombre} />
+        <div className="min-w-0 flex-1">
+          <p className="text-label-lg text-primary">{rol}</p>
+          <p className={`mt-1 ${ESTILO_TEXTO}`}>{descripcion}</p>
+          <Enlaces nombre={nombre} github={github} linkedin={linkedin} />
         </div>
       </div>
     </div>
@@ -125,24 +159,26 @@ function AcercaProyecto({ variante = 'verde', texto = 'Equipo y cliente · Acerc
         {texto}
       </button>
 
-      <Modal abierto={abierto} titulo="Acerca del proyecto" onCerrar={() => setAbierto(false)}>
-        <p className="text-body-md text-on-surface-variant">
+      <Modal
+        abierto={abierto}
+        titulo="Acerca del proyecto"
+        ancho="amplio"
+        onCerrar={() => setAbierto(false)}
+      >
+        <p className={ESTILO_TEXTO}>
           StudentRank es una alternativa ligera a Moodle centrada en retos: el profesor publica
           retos con fecha y duración, cada grupo los resuelve una sola vez y cada reto genera su
           propio ranking y nota.
         </p>
 
-        <h3 className={ESTILO_SECCION}>Equipo de desarrollo</h3>
-        <ul className="divide-y divide-outline-variant/60">
+        <h3 className="mt-6 mb-4 font-headline text-title-lg">Quiénes lo creamos</h3>
+        <ul className="grid divide-outline-variant max-sm:divide-y sm:grid-cols-2 sm:divide-x">
           {EQUIPO.map((persona) => (
-            <li key={persona.nombre}>
-              <Persona {...persona} />
-            </li>
+            <Autor key={persona.nombre} {...persona} />
           ))}
         </ul>
 
-        <h3 className={ESTILO_SECCION}>Cliente del proyecto</h3>
-        <Persona {...CLIENTE} />
+        <Cliente {...CLIENTE} />
 
         <Boton
           como="a"
@@ -150,7 +186,7 @@ function AcercaProyecto({ variante = 'verde', texto = 'Equipo y cliente · Acerc
           href={REPOSITORIO}
           target="_blank"
           rel="noreferrer"
-          className="mt-2 border-outline-variant!"
+          className="mt-5 border-outline-variant!"
         >
           <Logo red="GitHub" />
           Ver el repositorio en GitHub

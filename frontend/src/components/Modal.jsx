@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef } from 'react'
 import { X } from 'lucide-react'
 
+const ANCHOS = {
+  normal: 'max-w-lg',
+  amplio: 'max-w-[720px]',
+}
+
 /**
  * Ventana modal sobre <dialog>: el navegador retiene el foco y bloquea el fondo.
  *
@@ -9,11 +14,12 @@ import { X } from 'lucide-react'
  *   No podrás cambiar tus respuestas.
  * </Modal>
  *
+ * `ancho`: normal | amplio (contenido en dos columnas).
  * Se cierra con la X o Escape, no al hacer clic fuera, para no perder lo escrito.
  * Si no cabe en la pantalla, solo se desplaza el contenido: título, X y acciones quedan fijos.
  * El contenido se desmonta al cerrar, así que un formulario vuelve a empezar vacío.
  */
-function Modal({ abierto, titulo, onCerrar, acciones, children }) {
+function Modal({ abierto, titulo, onCerrar, acciones, ancho = 'normal', children }) {
   const dialogo = useRef(null)
   const idTitulo = useId()
 
@@ -35,7 +41,7 @@ function Modal({ abierto, titulo, onCerrar, acciones, children }) {
         if (abierto) onCerrar()
       }}
       // `open:flex` y no `flex`: este último dejaría visible la ventana cerrada.
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-hidden rounded-lg bg-surface-container-lowest text-on-surface shadow-xl backdrop:bg-on-surface/50 open:flex"
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-lg bg-surface-container-lowest text-on-surface shadow-xl backdrop:bg-on-surface/50 open:flex ${ANCHOS[ancho]}`}
     >
       {abierto && (
         <>
