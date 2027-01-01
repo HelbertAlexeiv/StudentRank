@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Plus, UserRoundPlus, Users, X } from 'lucide-react'
 import { api } from '@/api/cliente'
-import { coincide } from '@/busqueda'
+import { coincideGrupo, participantesHallados } from '@/busqueda'
 import AvisoAccion from '@/components/AvisoAccion'
 import BarraBusqueda from '@/components/BarraBusqueda'
 import Boton from '@/components/Boton'
@@ -10,8 +10,6 @@ import Campo from '@/components/Campo'
 import SinResultados from '@/components/SinResultados'
 import Tarjeta from '@/components/Tarjeta'
 import TextoResaltado from '@/components/TextoResaltado'
-
-const nombreCompleto = (participante) => `${participante.nombres} ${participante.apellidos}`
 
 function Grupos() {
   const location = useLocation()
@@ -35,8 +33,7 @@ function Grupos() {
   const gruposInscritos = cursoSeleccionado
     ? grupos.filter((grupo) => cursoSeleccionado.grupos.some((item) => item.id === grupo.id))
     : grupos
-  const gruposVisibles = gruposInscritos.filter((grupo) =>
-    coincide(busqueda, [grupo.nombre, grupo.email, ...grupo.participantes.map(nombreCompleto)]))
+  const gruposVisibles = gruposInscritos.filter((grupo) => coincideGrupo(busqueda, grupo))
   const gruposDisponibles = cursoSeleccionado
     ? grupos.filter((grupo) => !cursoSeleccionado.grupos.some((item) => item.id === grupo.id))
     : []
@@ -109,14 +106,6 @@ function Grupos() {
     } catch (fallo) {
       setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
     }
-  }
-
-  // Explica por qué aparece un grupo cuando lo buscado es un participante y no su nombre o correo.
-  function participantesHallados(grupo) {
-    if (!busqueda.trim() || coincide(busqueda, [grupo.nombre, grupo.email])) return []
-    const palabras = busqueda.trim().split(/\s+/)
-    return grupo.participantes.map(nombreCompleto)
-      .filter((nombre) => palabras.some((palabra) => coincide(palabra, [nombre])))
   }
 
   async function retirar(grupo) {
@@ -230,7 +219,7 @@ function Grupos() {
         ) : gruposInscritos.length ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {gruposVisibles.map((grupo) => {
-              const hallados = participantesHallados(grupo)
+              const hallados = participantesHallados(busqueda, grupo)
               return (
               <Tarjeta key={grupo.id} className="border-l-4 border-l-primary">
                 <div className="flex items-start justify-between gap-3">

@@ -2,13 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowDownToLine, ArrowLeft, Clipboard, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { api } from '@/api/cliente'
+import { coincideGrupo, participantesHallados } from '@/busqueda'
 import { COLORES_CURSO } from '@/colores-curso'
 import AvisoAccion from '@/components/AvisoAccion'
+import BarraBusqueda from '@/components/BarraBusqueda'
 import Boton from '@/components/Boton'
 import EtiquetaEstado from '@/components/EtiquetaEstado'
 import ModalEditarCurso from '@/components/ModalEditarCurso'
 import ModalInscribirGrupo from '@/components/ModalInscribirGrupo'
+import SinResultados from '@/components/SinResultados'
 import Tarjeta from '@/components/Tarjeta'
+import TextoResaltado from '@/components/TextoResaltado'
 
 const MAX_GRUPOS = 15
 
@@ -42,6 +46,7 @@ function DetalleCurso() {
   const [curso, setCurso] = useState(null)
   const [retos, setRetos] = useState([])
   const [grupos, setGrupos] = useState([])
+  const [busqueda, setBusqueda] = useState('')
   const [modal, setModal] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -115,6 +120,7 @@ function DetalleCurso() {
   }
 
   async function grupoInscrito() {
+    setBusqueda('')
     setMensaje('Grupo inscrito en el curso.')
     try {
       mostrar(await cargar())
@@ -157,14 +163,17 @@ function DetalleCurso() {
   if (!curso) return <p role="alert" className="rounded bg-error-container p-3 text-on-error-container">{error || 'No se encontró el curso.'}</p>
 
   const gruposInscritos = curso.grupos || []
+  // El curso solo trae id y nombre de sus grupos; el correo y los participantes salen de la lista completa.
+  const gruposVisibles = gruposInscritos
+    .map((grupo) => ({ email: '', participantes: [], ...grupos.find((item) => item.id === grupo.id), ...grupo }))
+    .filter((grupo) => coincideGrupo(busqueda, grupo))
   const gruposDisponibles = grupos.filter((grupo) => !gruposInscritos.some((item) => item.id === grupo.id))
   const cupos = Math.max(MAX_GRUPOS - curso.total_grupos, 0)
   const color = COLORES_CURSO.find((item) => item.valor === curso.color) ?? COLORES_CURSO[0]
   const estadoCodigo = curso.archivado ? 'Sin inscripciones: curso archivado'
     : cupos === 0 ? 'Curso lleno' : 'Activo'
-  const motivoSinInscribir = curso.archivado ? 'El curso está archivado.'
-    : cupos === 0 ? 'El curso ya tiene 15 grupos.'
-      : gruposDisponibles.length === 0 ? 'No hay grupos disponibles para inscribir.' : ''
+  const avisoInscripcion = curso.archivado ? 'El curso está archivado.'
+    : cupos === 0 ? 'El curso ya tiene 15 grupos.' : ''
 
   return (
     <div className="space-y-6">
@@ -237,7 +246,7 @@ function DetalleCurso() {
         </nav>
         <div className="pb-2">
           {pestana === 'grupos' ? (
-            <Boton disabled={Boolean(motivoSinInscribir)} onClick={() => abrir('inscribir')}><Plus className="size-4" aria-hidden="true" /> Inscribir grupo</Boton>
+            <Boton disabled={Boolean(avisoInscripcion) || gruposDisponibles.length === 0} onClick={() => abrir('inscribir')}><Plus className="size-4" aria-hidden="true" /> Inscribir grupo</Boton>
           ) : !curso.archivado && (
             <Boton como={Link} to={`/profesor/actividades/nueva?curso=${curso.id}`}><Plus className="size-4" aria-hidden="true" /> Nueva actividad</Boton>
           )}
@@ -266,15 +275,33 @@ function DetalleCurso() {
         ) : <p className="text-body-md text-on-surface-variant">Este curso todavía no tiene actividades.</p>
       ) : (
         <>
-          {motivoSinInscribir && <p className="text-body-md text-on-surface-variant">{motivoSinInscribir}</p>}
-          {gruposInscritos.length ? (
+          {avisoInscripcion && <p className="text-body-md text-on-surface-variant">{avisoInscripcion}</p>}
+          {gruposInscritos.length > 0 && (
+            <BarraBusqueda
+              etiqueta="Buscar grupos del curso"
+              placeholder="Buscar por grupo, correo o participante"
+              valor={busqueda}
+              onCambio={setBusqueda}
+              encontrados={gruposVisibles.length}
+              total={gruposInscritos.length}
+            />
+          )}
+          {gruposInscritos.length > 0 && gruposVisibles.length === 0 ? (
+            <SinResultados titulo={`Ningún grupo coincide con “${busqueda.trim()}”`} onLimpiar={() => setBusqueda('')} />
+          ) : gruposInscritos.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {gruposInscritos.map((grupo) => (
+              {gruposVisibles.map((grupo) => {
+                const hallados = participantesHallados(busqueda, grupo)
+                return (
                 <li key={grupo.id} className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest py-2 pr-2 pl-4">
-                  <Link to={`/profesor/grupos/${grupo.id}`} className="min-w-0 text-label-lg text-primary wrap-break-word hover:underline">{grupo.nombre}</Link>
+                  <div className="min-w-0">
+                    <Link to={`/profesor/grupos/${grupo.id}`} className="text-label-lg text-primary wrap-break-word hover:underline"><TextoResaltado texto={grupo.nombre} busqueda={busqueda} /></Link>
+                    {hallados.length > 0 && <p className="text-label-sm text-on-surface-variant"><TextoResaltado texto={hallados.join(', ')} busqueda={busqueda} /></p>}
+                  </div>
                   <Boton variante="texto" className="text-error!" aria-label={`Retirar ${grupo.nombre}`} onClick={() => retirar(grupo)}>Retirar</Boton>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           ) : <p className="text-body-md text-on-surface-variant">Todavía no hay grupos inscritos.</p>}
         </>

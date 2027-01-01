@@ -15,6 +15,20 @@ export function coincide(busqueda, textos) {
   return palabrasDe(busqueda).every((palabra) => contenido.includes(palabra))
 }
 
+const nombreCompleto = (participante) => `${participante.nombres} ${participante.apellidos}`
+
+/** Busca en el nombre, el correo y los participantes de un grupo. */
+export function coincideGrupo(busqueda, grupo) {
+  return coincide(busqueda, [grupo.nombre, grupo.email, ...grupo.participantes.map(nombreCompleto)])
+}
+
+/** Participantes que explican por qué aparece un grupo cuando no coinciden su nombre ni su correo. */
+export function participantesHallados(busqueda, grupo) {
+  if (coincide(busqueda, [grupo.nombre, grupo.email])) return []
+  return grupo.participantes.map(nombreCompleto)
+    .filter((nombre) => palabrasDe(busqueda).some((palabra) => coincide(palabra, [nombre])))
+}
+
 /** Divide `texto` en partes { texto, resaltada } según las palabras buscadas. */
 export function partesResaltadas(texto, busqueda) {
   const letras = [...texto.normalize('NFC')]

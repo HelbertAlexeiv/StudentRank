@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { BookOpen } from 'lucide-react'
 import { api } from '@/api/cliente'
+import { coincide } from '@/busqueda'
 import AvisoAccion from '@/components/AvisoAccion'
+import BarraBusqueda from '@/components/BarraBusqueda'
 import Boton from '@/components/Boton'
 import CampoCodigo from '@/components/CampoCodigo'
+import SinResultados from '@/components/SinResultados'
 import Tarjeta from '@/components/Tarjeta'
+import TextoResaltado from '@/components/TextoResaltado'
 import { COLORES_CURSO } from '@/colores-curso'
 
 function colorDe(curso) {
@@ -15,12 +19,14 @@ function colorDe(curso) {
 function Cursos() {
   const location = useLocation()
   const [cursos, setCursos] = useState([])
+  const [busqueda, setBusqueda] = useState('')
   const [codigo, setCodigo] = useState('')
   const [cargando, setCargando] = useState(true)
   // `estado` anima las casillas del código; el curso o el error se muestran al revelar el resultado.
   const [verificacion, setVerificacion] = useState({ estado: 'escribir' })
   const [mensaje, setMensaje] = useState(location.state?.mensaje || '')
   const [error, setError] = useState('')
+  const encontrados = cursos.filter((curso) => coincide(busqueda, [curso.nombre, curso.semestre]))
 
   useEffect(() => {
     let activo = true
@@ -55,6 +61,7 @@ function Cursos() {
     const { curso, error: motivo } = verificacion
     if (curso) {
       setCursos((actuales) => [curso, ...actuales.filter((item) => item.id !== curso.id)])
+      setBusqueda('')
       setMensaje(`Te uniste al curso ${curso.nombre}.`)
     } else {
       setError(motivo)
@@ -84,15 +91,29 @@ function Cursos() {
           <h2 id="titulo-cursos" className="font-headline text-headline-md">Cursos inscritos</h2>
           {!cargando && <span className="rounded-full bg-surface-container-highest px-2.5 py-1 text-label-sm font-semibold">{cursos.length}</span>}
         </div>
+        {(cargando || cursos.length > 0) && (
+          <BarraBusqueda
+            className="mb-5"
+            etiqueta="Buscar en mis cursos"
+            placeholder="Buscar por nombre o semestre"
+            valor={busqueda}
+            onCambio={setBusqueda}
+            encontrados={encontrados.length}
+            total={cursos.length}
+            disabled={cargando}
+          />
+        )}
         {cargando ? <p className="py-8 text-on-surface-variant">Cargando cursos…</p> : cursos.length === 0 ? (
           <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
             <BookOpen className="mx-auto size-8 text-primary" aria-hidden="true" />
             <h3 className="mt-3 font-headline text-title-lg">Todavía no estás inscrito</h3>
             <p className="mt-1 text-body-md text-on-surface-variant">Ingresa el código de invitación para agregar tu primer curso.</p>
           </div>
+        ) : encontrados.length === 0 ? (
+          <SinResultados titulo={`Ningún curso coincide con “${busqueda.trim()}”`} onLimpiar={() => setBusqueda('')} />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {cursos.map((curso) => {
+            {encontrados.map((curso) => {
               const color = colorDe(curso)
               return (
                 <Tarjeta key={curso.id} className={`overflow-hidden border-t-4 shadow-sm transition hover:-translate-y-0.5 ${color.acento}`}>
@@ -100,7 +121,7 @@ function Cursos() {
                     <div className={`flex size-11 items-center justify-center rounded ${color.icono}`}><BookOpen className="size-5" aria-hidden="true" /></div>
                     <span className="rounded-full bg-surface-container px-3 py-1 text-label-sm">{curso.semestre}</span>
                   </div>
-                  <h3 className="mt-4 font-headline text-title-lg">{curso.nombre}</h3>
+                  <h3 className="mt-4 font-headline text-title-lg"><TextoResaltado texto={curso.nombre} busqueda={busqueda} /></h3>
                   <p className="mt-1 line-clamp-2 min-h-10 text-body-md text-on-surface-variant">{curso.descripcion || 'Consulta las actividades y novedades del curso.'}</p>
                   <Boton como={Link} variante="secundario" className="mt-4 w-full" to={`/grupo/cursos/${curso.id}`} aria-label={`Ver actividades de ${curso.nombre}`}>Ver actividades</Boton>
                 </Tarjeta>
