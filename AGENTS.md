@@ -56,7 +56,7 @@ bash deploy/backup.sh                                     # copia de la base (RN
 
 - JavaScript, React Router y Tailwind 4 con componentes propios; iconos de `lucide-react`. El alias `@` apunta a `frontend/src`.
 - `src/routes.jsx` define todas las rutas; `src/layouts/` tiene la barra compartida y los layouts de profesor, grupo y pantallas sin barra; `src/pages/{publico,profesor,grupo}/` tiene una pantalla por ruta. Las que faltan usan `PantallaPendiente`.
-- `src/components/` tiene los componentes compartidos: `Boton`, `Campo`, `Tarjeta`, `Modal`, `Tabla` y `EtiquetaEstado`. Cada archivo empieza con un ejemplo de uso; reutilízalos antes de crear otros.
+- `src/components/` tiene los componentes compartidos: `Boton`, `Campo`, `Tarjeta`, `Modal`, `Tabla`, `EtiquetaEstado` y `BarraBusqueda` (filtra listas ya cargadas con `coincide` de `src/busqueda.js`, sin distinguir tildes ni mayúsculas). Cada archivo empieza con un ejemplo de uso; reutilízalos antes de crear otros.
 - Los colores, fuentes, radios y tamaños de texto se definen en `@theme` de `src/index.css` (`bg-primary`, `text-on-surface-variant`, `text-title-lg`). Usa esas clases en lugar de valores sueltos. Solo hay tema claro.
 - `src/auth.jsx` protege las rutas por rol (RF-06); el cliente guarda tokens JWT durante la pestaña y renueva el token de acceso.
 - `src/api/cliente.js` es el único lugar que usa `axios` (el cliente HTTP del proyecto; no uses `fetch`): las pantallas llaman a `api.get/post/put/patch/delete/descargar` y los fallos llegan como `ErrorApi` (`message` y `campos`, a partir de los errores de DRF).

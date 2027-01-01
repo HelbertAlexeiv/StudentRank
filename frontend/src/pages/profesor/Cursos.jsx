@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Archive, BookOpen, Check, Plus, Users } from 'lucide-react'
 import { api } from '@/api/cliente'
+import { coincide } from '@/busqueda'
 import AvisoAccion from '@/components/AvisoAccion'
+import BarraBusqueda from '@/components/BarraBusqueda'
 import Boton from '@/components/Boton'
 import ModalNuevoCurso from '@/components/ModalNuevoCurso'
+import SinResultados from '@/components/SinResultados'
 import Tarjeta from '@/components/Tarjeta'
+import TextoResaltado from '@/components/TextoResaltado'
 
 const ACENTOS_CURSO = {
   verde: 'border-t-emerald-600',
@@ -26,9 +30,14 @@ const ICONOS_CURSO = {
 function Cursos() {
   const location = useLocation()
   const [cursos, setCursos] = useState([])
+  const [busqueda, setBusqueda] = useState('')
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const activos = cursos.filter((curso) => !curso.archivado)
   const archivados = cursos.filter((curso) => curso.archivado)
+  const encontrados = cursos.filter((curso) =>
+    coincide(busqueda, [curso.nombre, curso.semestre, curso.codigo_activo && curso.codigo_invitacion]))
+  const activosVisibles = encontrados.filter((curso) => !curso.archivado)
+  const archivadosVisibles = encontrados.filter((curso) => curso.archivado)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState(location.state?.mensaje || '')
@@ -44,6 +53,7 @@ function Cursos() {
 
   function agregarCurso(curso) {
     setCursos((actuales) => [curso, ...actuales])
+    setBusqueda('')
     setMensaje(`Se creó el curso ${curso.nombre}.`)
   }
 
@@ -83,6 +93,17 @@ function Cursos() {
         onCreado={agregarCurso}
         onError={setError}
       />
+      {(cargando || cursos.length > 0) && (
+        <BarraBusqueda
+          etiqueta="Buscar en mis cursos"
+          placeholder="Buscar por nombre, semestre o código"
+          valor={busqueda}
+          onCambio={setBusqueda}
+          encontrados={encontrados.length}
+          total={cursos.length}
+          disabled={cargando}
+        />
+      )}
       {cargando ? <p className="py-8 text-on-surface-variant">Cargando cursos…</p> : cursos.length === 0 ? (
         <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
           <BookOpen className="mx-auto size-8 text-primary" />
@@ -90,18 +111,20 @@ function Cursos() {
           <p className="mt-1 text-body-md text-on-surface-variant">Crea tu primer curso para invitar grupos.</p>
           <Boton className="mt-4" onClick={abrirFormulario}><Plus className="size-4" /> Crear primer curso</Boton>
         </div>
-      ) : (
+      ) : encontrados.length === 0 ? (
+        <SinResultados titulo={`Ningún curso coincide con “${busqueda.trim()}”`} onLimpiar={() => setBusqueda('')} />
+      ) : (activosVisibles.length > 0 || activos.length === 0) && (
         <section>
           {activos.length > 0 ? <>
-            <h2 className="mb-4 font-headline text-title-lg">Cursos activos <span className="ml-2 text-label-sm text-on-surface-variant">{activos.length}</span></h2>
+            <h2 className="mb-4 font-headline text-title-lg">Cursos activos <span className="ml-2 text-label-sm text-on-surface-variant">{activosVisibles.length}</span></h2>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {activos.map((curso) => (
+              {activosVisibles.map((curso) => (
                 <Tarjeta key={curso.id} className={`overflow-hidden border-t-4 shadow-sm transition hover:-translate-y-0.5 ${ACENTOS_CURSO[curso.color] || ACENTOS_CURSO.verde}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className={`flex size-11 items-center justify-center rounded ${ICONOS_CURSO[curso.color] || ICONOS_CURSO.verde}`}><BookOpen className="size-5" /></div>
                     <span className="rounded-full bg-surface-container px-3 py-1 text-label-sm">{curso.semestre}</span>
                   </div>
-                  <h3 className="mt-4 font-headline text-title-lg">{curso.nombre}</h3>
+                  <h3 className="mt-4 font-headline text-title-lg"><TextoResaltado texto={curso.nombre} busqueda={busqueda} /></h3>
                   <p className="mt-1 line-clamp-2 min-h-10 text-body-md text-on-surface-variant">{curso.descripcion || 'Gestiona grupos, actividades y rankings de este curso.'}</p>
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t border-outline-variant pt-4">
                     <div className="rounded bg-surface-container-low p-3"><p className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant"><Users className="size-4" /> Grupos</p><p className="mt-1 font-headline text-title-lg">{curso.total_grupos}<span className="font-body text-label-sm text-on-surface-variant"> / 15</span></p></div>
@@ -114,11 +137,11 @@ function Cursos() {
           </> : <Tarjeta><p className="text-body-md text-on-surface-variant">No tienes cursos activos. Puedes reactivar uno archivado o crear un curso nuevo.</p></Tarjeta>}
         </section>
       )}
-      {!cargando && archivados.length > 0 && (
+      {!cargando && archivadosVisibles.length > 0 && (
         <section>
-          <h2 className="mb-4 inline-flex items-center gap-2 font-headline text-title-lg text-on-surface-variant"><Archive className="size-5" /> Cursos archivados <span className="text-label-sm">{archivados.length}</span></h2>
+          <h2 className="mb-4 inline-flex items-center gap-2 font-headline text-title-lg text-on-surface-variant"><Archive className="size-5" /> Cursos archivados <span className="text-label-sm">{archivadosVisibles.length}</span></h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {archivados.map((curso) => <Tarjeta key={curso.id} className="opacity-80"><div className="flex items-center justify-between gap-3"><div><h3 className="font-headline text-title-lg">{curso.nombre}</h3><p className="mt-1 text-body-md text-on-surface-variant">{curso.semestre} · {curso.total_grupos} grupos</p></div><Boton como={Link} variante="secundario" to={`/profesor/cursos/${curso.id}`}>Ver / reactivar</Boton></div></Tarjeta>)}
+            {archivadosVisibles.map((curso) => <Tarjeta key={curso.id} className="opacity-80"><div className="flex items-center justify-between gap-3"><div><h3 className="font-headline text-title-lg"><TextoResaltado texto={curso.nombre} busqueda={busqueda} /></h3><p className="mt-1 text-body-md text-on-surface-variant">{curso.semestre} · {curso.total_grupos} grupos</p></div><Boton como={Link} variante="secundario" to={`/profesor/cursos/${curso.id}`}>Ver / reactivar</Boton></div></Tarjeta>)}
           </div>
         </section>
       )}

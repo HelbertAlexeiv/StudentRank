@@ -2,16 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Plus, UserRoundPlus, Users, X } from 'lucide-react'
 import { api } from '@/api/cliente'
+import { coincide } from '@/busqueda'
 import AvisoAccion from '@/components/AvisoAccion'
+import BarraBusqueda from '@/components/BarraBusqueda'
 import Boton from '@/components/Boton'
 import Campo from '@/components/Campo'
+import SinResultados from '@/components/SinResultados'
 import Tarjeta from '@/components/Tarjeta'
+import TextoResaltado from '@/components/TextoResaltado'
+
+const nombreCompleto = (participante) => `${participante.nombres} ${participante.apellidos}`
 
 function Grupos() {
   const location = useLocation()
   const [cursos, setCursos] = useState([])
   const [cursoId, setCursoId] = useState('')
   const [grupos, setGrupos] = useState([])
+  const [busqueda, setBusqueda] = useState('')
   const [grupoIdInscribir, setGrupoIdInscribir] = useState('')
   const [form, setForm] = useState({ nombre: '', email: '', password: '', nombres: '', apellidos: '' })
   const [crearAbierto, setCrearAbierto] = useState(false)
@@ -28,6 +35,8 @@ function Grupos() {
   const gruposInscritos = cursoSeleccionado
     ? grupos.filter((grupo) => cursoSeleccionado.grupos.some((item) => item.id === grupo.id))
     : grupos
+  const gruposVisibles = gruposInscritos.filter((grupo) =>
+    coincide(busqueda, [grupo.nombre, grupo.email, ...grupo.participantes.map(nombreCompleto)]))
   const gruposDisponibles = cursoSeleccionado
     ? grupos.filter((grupo) => !cursoSeleccionado.grupos.some((item) => item.id === grupo.id))
     : []
@@ -70,6 +79,7 @@ function Grupos() {
       const creado = await api.post('/grupos/', payload)
       setForm({ nombre: '', email: '', password: '', nombres: '', apellidos: '' })
       setCrearAbierto(false)
+      setBusqueda('')
       setMensaje(cursoSeleccionado
         ? `Se creó ${creado.nombre} y se inscribió en ${cursoSeleccionado.nombre}.`
         : `Se creó la cuenta de ${creado.nombre}.`)
@@ -93,11 +103,20 @@ function Grupos() {
       const nombreGrupo = grupos.find((grupo) => String(grupo.id) === grupoIdInscribir)?.nombre
       setGrupoIdInscribir('')
       setInscribirAbierto(false)
+      setBusqueda('')
       setMensaje(`${nombreGrupo || 'El grupo'} fue inscrito en ${cursoSeleccionado.nombre}.`)
       await cargar()
     } catch (fallo) {
       setError(Object.values(fallo.campos || {}).flat().join(' ') || fallo.message)
     }
+  }
+
+  // Explica por qué aparece un grupo cuando lo buscado es un participante y no su nombre o correo.
+  function participantesHallados(grupo) {
+    if (!busqueda.trim() || coincide(busqueda, [grupo.nombre, grupo.email])) return []
+    const palabras = busqueda.trim().split(/\s+/)
+    return grupo.participantes.map(nombreCompleto)
+      .filter((nombre) => palabras.some((palabra) => coincide(palabra, [nombre])))
   }
 
   async function retirar(grupo) {
@@ -143,6 +162,7 @@ function Grupos() {
           setCursoId(e.target.value)
           setInscribirAbierto(false)
           setGrupoIdInscribir('')
+          setBusqueda('')
           setMensaje('')
           setError('')
         }}>
@@ -193,24 +213,42 @@ function Grupos() {
 
       <section>
         <h2 className="mb-4 font-headline text-title-lg">{cursoSeleccionado ? `Grupos de ${cursoSeleccionado.nombre}` : 'Todos los grupos'}</h2>
-        {cargando ? <p className="text-on-surface-variant">Cargando grupos…</p> : gruposInscritos.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {gruposInscritos.map((grupo) => (
+        {(cargando || gruposInscritos.length > 0) && (
+          <BarraBusqueda
+            className="mb-4"
+            etiqueta="Buscar grupos"
+            placeholder="Buscar por grupo, correo o participante"
+            valor={busqueda}
+            onCambio={setBusqueda}
+            encontrados={gruposVisibles.length}
+            total={gruposInscritos.length}
+            disabled={cargando}
+          />
+        )}
+        {cargando ? <p className="text-on-surface-variant">Cargando grupos…</p> : gruposInscritos.length > 0 && gruposVisibles.length === 0 ? (
+          <SinResultados titulo={`Ningún grupo coincide con “${busqueda.trim()}”`} onLimpiar={() => setBusqueda('')} />
+        ) : gruposInscritos.length ? (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {gruposVisibles.map((grupo) => {
+              const hallados = participantesHallados(grupo)
+              return (
               <Tarjeta key={grupo.id} className="border-l-4 border-l-primary">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-primary"><Users className="size-5" /></span>
                     <div className="min-w-0">
-                      <h3 className="font-headline text-title-lg">{grupo.nombre}</h3>
+                      <h3 className="font-headline text-title-lg"><TextoResaltado texto={grupo.nombre} busqueda={busqueda} /></h3>
                       <p className="truncate text-body-md text-on-surface-variant">{grupo.email}</p>
                       <p className="mt-1 text-label-sm text-on-surface-variant">{grupo.participantes.length} participantes</p>
+                      {hallados.length > 0 && <p className="mt-1 text-label-sm text-on-surface-variant"><TextoResaltado texto={hallados.join(', ')} busqueda={busqueda} /></p>}
                     </div>
                   </div>
                   <Boton como={Link} variante="secundario" to={`/profesor/grupos/${grupo.id}`}>Administrar</Boton>
                 </div>
                 {cursoSeleccionado && <Boton variante="texto" className="mt-3 text-error" onClick={() => retirar(grupo)}>Retirar del curso</Boton>}
               </Tarjeta>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <Tarjeta>
