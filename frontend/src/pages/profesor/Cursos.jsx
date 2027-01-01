@@ -71,18 +71,13 @@ function Cursos() {
           <h1 className="mt-1 font-headline text-headline-lg">Mis cursos</h1>
           <p className="mt-2 text-body-md text-on-surface-variant">Organiza tus asignaturas, grupos y actividades.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-2">
-            <div className="min-w-24 rounded-lg bg-secondary-container px-4 py-2 text-center text-on-secondary-container">
-              <p className="text-label-sm">Activos</p><p className="font-headline text-title-lg">{activos.length}</p>
-            </div>
-            <div className="min-w-24 rounded-lg bg-surface-container px-4 py-2 text-center">
-              <p className="text-label-sm text-on-surface-variant">Archivados</p><p className="font-headline text-title-lg">{archivados.length}</p>
-            </div>
+        <div className="flex gap-2">
+          <div className="min-w-24 rounded-lg bg-secondary-container px-4 py-2 text-center text-on-secondary-container">
+            <p className="text-label-sm">Activos</p><p className="font-headline text-title-lg">{activos.length}</p>
           </div>
-          <Boton onClick={abrirFormulario}>
-            <Plus className="size-4" aria-hidden="true" /> Crear curso
-          </Boton>
+          <div className="min-w-24 rounded-lg bg-surface-container px-4 py-2 text-center">
+            <p className="text-label-sm text-on-surface-variant">Archivados</p><p className="font-headline text-title-lg">{archivados.length}</p>
+          </div>
         </div>
       </header>
       <AvisoAccion mensaje={mensaje} error={error} />
@@ -94,15 +89,21 @@ function Cursos() {
         onError={setError}
       />
       {(cargando || cursos.length > 0) && (
-        <BarraBusqueda
-          etiqueta="Buscar en mis cursos"
-          placeholder="Buscar por nombre, semestre o código"
-          valor={busqueda}
-          onCambio={setBusqueda}
-          encontrados={encontrados.length}
-          total={cursos.length}
-          disabled={cargando}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <BarraBusqueda
+            className="min-w-64 flex-1"
+            etiqueta="Buscar en mis cursos"
+            placeholder="Buscar por nombre, semestre o código"
+            valor={busqueda}
+            onCambio={setBusqueda}
+            encontrados={encontrados.length}
+            total={cursos.length}
+            disabled={cargando}
+          />
+          <Boton className="min-h-11" onClick={abrirFormulario}>
+            <Plus className="size-4" aria-hidden="true" /> Crear curso
+          </Boton>
+        </div>
       )}
       {cargando ? <p className="py-8 text-on-surface-variant">Cargando cursos…</p> : cursos.length === 0 ? (
         <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">

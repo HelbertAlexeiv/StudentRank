@@ -170,8 +170,8 @@ function DetalleCurso() {
   const gruposDisponibles = grupos.filter((grupo) => !gruposInscritos.some((item) => item.id === grupo.id))
   const cupos = Math.max(MAX_GRUPOS - curso.total_grupos, 0)
   const color = COLORES_CURSO.find((item) => item.valor === curso.color) ?? COLORES_CURSO[0]
-  const estadoCodigo = curso.archivado ? 'Sin inscripciones: curso archivado'
-    : cupos === 0 ? 'Curso lleno' : 'Activo'
+  const avisoCodigo = curso.archivado ? 'Sin inscripciones: curso archivado'
+    : cupos === 0 ? 'Curso lleno' : ''
   const avisoInscripcion = curso.archivado ? 'El curso está archivado.'
     : cupos === 0 ? 'El curso ya tiene 15 grupos.' : ''
 
@@ -211,7 +211,7 @@ function DetalleCurso() {
             </div>
           </section>
         ) : (
-          <Tarjeta titulo="Código de invitación" acciones={<span className="text-label-sm text-on-surface-variant">{estadoCodigo}</span>}>
+          <Tarjeta titulo="Código de invitación" acciones={avisoCodigo && <span className="text-label-sm text-on-surface-variant">{avisoCodigo}</span>}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-mono text-headline-md tracking-widest break-all">{curso.codigo_invitacion}</p>
               {!curso.archivado && <Boton onClick={copiarCodigo}><Clipboard className="size-4" aria-hidden="true" /> Copiar</Boton>}
